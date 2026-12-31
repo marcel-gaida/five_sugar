@@ -362,6 +362,8 @@ Yarny is an Electron app written in plain JavaScript, HTML and CSS. Installing a
 ## License
 Yarny was created by Marcel Gaida. © 2026 Marcel Gaida.
 
+Designed and directed by Marcel Gaida, with code written with the help of AI: Google Antigravity for the versions before 1.1.0, and Perplexity from 1.1.0 on.
+
 It is licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it for noncommercial purposes if you give credit to Marcel Gaida. The full text is in [LICENSE](LICENSE).
 
 Electron and PDF.js are separate projects and keep their own licenses. So do the libraries in the `vendor` folder: [docx-preview](vendor/LICENSE-docx-preview.txt) (Apache 2.0), [JSZip](vendor/LICENSE-jszip.md) (MIT) and [pdf-lib](vendor/LICENSE-pdf-lib.md) (MIT). The fonts Montserrat and Inter are free under the SIL Open Font License ([Montserrat](fonts/OFL-Montserrat.txt), [Inter](fonts/OFL-Inter.txt)).
