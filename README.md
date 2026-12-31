@@ -11,6 +11,7 @@ A portable, private crochet pattern organizer.
 * **Row Counter:** Full-screen row counter to track your progress seamlessly.
 * **Organization:** Custom tagging, 1-5 star ratings, and smart bookmarking so you never lose your spot.
 * **Privacy First:** 100% private, local storage.
+* **Source Code:** See [apps/yarny](apps/yarny) for the code, full guide, and changelog.
 ### [KitchenKeeper (v1.0.0)](https://github.com/marcel-gaida/five_sugar/releases)
 A local-first recipe organizer to help you save, manage, and view your favorite recipes completely offline.
 * **Local-First Experience:** All recipes and tags are stored locally on your machine. No accounts or cloud sync required.

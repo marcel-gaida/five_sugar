@@ -10,6 +10,7 @@ This folder contains the current app-style projects in `five_sugar`, mostly Chro
 | `digitine` | Bulk-block or unblock Instagram profiles from a Chrome extension dashboard. | Queue-based automation, popup state restore, safety delays, and pause/resume controls. |
 | `kitchenvault` | Organize local cooking recipes in a Chrome extension with a premium local-first interface. | File-system access, web clipping, shopping lists, annotations, timers, metadata backup, and optional native helper support. |
 | `waybacklinkcheckerext` | Check whether pages or links are archived on the Wayback Machine. | Context menu checks, save-to-archive actions, toolbar popup, badge status, and Wayback Availability API integration. |
+| `yarny` | Organize crochet patterns and saved links in a portable Windows app. | PDF, Word, e-book and picture viewing, row counters, line marker, notes, tags, bookmarks, and project details. |
 | `yarnvault` | Organize local crochet patterns with bookmarking and lightweight library tools. | PDF/image viewing, tags, ratings, bookmarks, row counter, search, and theme switching. |
 
 ## Folder notes

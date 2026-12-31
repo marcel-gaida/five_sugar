@@ -1,0 +1,17 @@
+# Downloaded packages and builds (the finished app is on the releases page)
+node_modules/
+dist*/
+Release/
+*.exe
+*.tgz
+*.zip
+
+# Personal app data
+/data/
+yarny_data*.json
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

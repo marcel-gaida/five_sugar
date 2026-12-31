@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yarny - your local YarnVault</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- TITLE BAR -->
+  <div id="title-bar">
+    <div class="title-bar-drag"></div>
+    <div class="title-bar-title"></div>
+    <div class="title-bar-controls">
+      <button id="btn-minimize">─</button>
+      <button id="btn-maximize">🗖</button>
+      <button id="btn-close">✕</button>
+    </div>
+  </div>
+
+  <!-- APP SHELL — always visible once folder is selected -->
+  <div id="app-shell" class="hidden">
+
+    <!-- ===== HEADER ===== -->
+    <header id="app-header">
+      <div class="header-logo">
+        <img src="icons/icon48.png" width="32" height="32" alt="Yarny Logo">
+        <div class="logo-text" style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1;">
+          <span style="font-size: 1.1em; font-weight: 700;">Yarny</span>
+          <span style="font-size: 0.65em; font-weight: 500; margin-left: 14px; margin-top: 3px; color: var(--color-text-muted);">the local YarnVault</span>
+        </div>
+      </div>
+      <div class="header-search">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16" y2="16"></line></svg>
+        <input type="text" id="search-input" placeholder="Search patterns, tags..." aria-label="Search patterns" autocomplete="off">
+        <button id="btn-clear-search" title="Clear search" aria-label="Clear search">✕</button>
+      </div>
+      <div class="header-actions">
+        <div class="view-toggles" id="view-mode-toggles">
+          <button id="btn-view-grid" class="btn-icon active" title="Grid View">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </button>
+          <button id="btn-view-list" class="btn-icon" title="List View">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          </button>
+        </div>
+        <select id="theme-select" class="theme-select-control" title="Theme" aria-label="Select theme">
+          <option value="light">☀ Cream Teal</option>
+          <option value="dark">◐ Graphite Amber</option>
+          <option value="solarized">◕ Solarized</option>
+          <option value="mono">◧ Black &amp; White</option>
+        </select>
+        <button id="tag-manager-toggle" class="btn-icon" aria-label="Tag Manager" title="Tag Manager">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+          </svg>
+        </button>
+        <button id="about-toggle" class="btn-icon" aria-label="About Yarny" title="About Yarny">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </button>
+        <button id="settings-toggle" class="btn-icon" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- FILTER BAR -->
+    <div id="filter-bar">
+      <span id="search-count" class="hidden"></span>
+      <select id="filter-type">
+        <option value="all">All Types</option>
+        <option value="pdf">PDF</option>
+        <option value="word">Word</option>
+        <option value="epub">E-books</option>
+        <option value="image">Images</option>
+        <option value="link">Links</option>
+      </select>
+      <select id="filter-rating" aria-label="Rating">
+        <option value="0">Any Rating</option>
+        <option value="5">5 stars</option>
+        <option value="4">4 stars</option>
+        <option value="3">3 stars</option>
+        <option value="2">2 stars</option>
+        <option value="1">1 star</option>
+        <option value="none">Not rated</option>
+        <option value="4+">4 stars or more</option>
+        <option value="3+">3 stars or more</option>
+        <option value="2+">2 stars or more</option>
+        <option value="1+">Rated (any stars)</option>
+      </select>
+      <select id="filter-tag" aria-label="Tag"></select>
+      <select id="filter-status" aria-label="Project status">
+        <option value="all">Any Status</option>
+        <option value="want">Want to make</option>
+        <option value="active">Active</option>
+        <option value="paused">Paused</option>
+        <option value="finished">Finished</option>
+        <option value="frogged">Frogged</option>
+      </select>
+      <select id="sort-by">
+        <option value="name-asc">Name (A → Z)</option>
+        <option value="name-desc">Name (Z → A)</option>
+        <option value="newest">Newest first</option>
+        <option value="opened">Recently opened</option>
+        <option value="finished">Recently finished</option>
+        <option value="rating-desc">Rating (High → Low)</option>
+        <option value="rating-asc">Rating (Low → High)</option>
+      </select>
+      <div class="slider-group" id="size-slider-group">
+        <svg class="slider-icon" viewBox="0 0 24 24" width="15" height="15"
+             stroke="currentColor" stroke-width="2" fill="none"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="16.5" y1="16.5" x2="22" y2="22"/>
+        </svg>
+        <input type="range" id="card-size-slider" min="100" max="400" value="160" step="10" title="Adjust Card Size">
+      </div>
+      <div></div>
+      <button id="btn-add-link" class="btn btn-ghost" title="Save a link to a video or a web page">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.700.5l3-3a4.5 4.5 0 0 0-6.400-6.400l-1.300 1.300M14 10.5a4.5 4.5 0 0 0-6.700-.5l-3 3a4.5 4.5 0 0 0 6.400 6.400l1.300-1.300"/></svg>
+        Add link
+      </button>
+      <button id="btn-surprise" class="btn btn-ghost" title="Pick a random pattern from what you are looking at">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="3"/>
+          <path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.5"/>
+        </svg>
+        Surprise me
+      </button>
+      <button id="btn-change-folder" class="btn btn-ghost">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7a2 2 0 0 1 2-2h3.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+          <path d="M9 14h6M12 11.5l2.5 2.5-2.5 2.5"/>
+        </svg>
+        Change Folder
+      </button>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div id="main-content">
+
+      <!-- ===== SIDEBAR ===== -->
+      <aside id="sidebar">
+        <button id="btn-all-patterns" aria-pressed="true" title="Show the patterns from every folder">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+          </svg>
+          <span class="tag-filter-name">All patterns</span>
+          <small id="all-count">0</small>
+        </button>
+        <button id="btn-want-list" aria-pressed="false" title="Show the patterns you want to make">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>
+          </svg>
+          <span class="tag-filter-name">Want to make</span>
+          <small id="want-count">0</small>
+        </button>
+        <div id="sidebar-tabs">
+          <button id="tab-folders" class="tab-btn active">Folders</button>
+          <button id="tab-tags" class="tab-btn">Tags</button>
+          <button id="tab-bookmarks" class="tab-btn">Bookmarks</button>
+        </div>
+        <div id="panel-folders">
+          <div class="sidebar-section-header" style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 8px; padding-left: 8px;">
+             <button id="btn-new-folder" class="btn btn-ghost" title="New Folder" style="padding: 2px 6px; font-size: 11px; display: flex; align-items: center; gap: 4px;">
+               <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg>
+               New Folder
+             </button>
+          </div>
+          <div id="folder-tree"></div>
+        </div>
+        <div id="panel-tags" class="hidden">
+          <p class="settings-note">Click a tag to see its patterns. Click more tags to narrow it down.</p>
+          <div id="tag-filter-list"></div>
+        </div>
+        <div id="panel-bookmarks" class="hidden">
+          <div id="sidebar-bookmarks-list"></div>
+        </div>
+        
+        <!-- SIDEBAR LOCATION WIDGET -->
+        <div class="sidebar-library-location">
+          <h4 class="sidebar-location-header">Library Location</h4>
+          <nav id="breadcrumbs"></nav>
+          <button id="btn-skipped" class="hidden" title="Files in a format Yarny can't open"></button>
+        </div>
+        
+        <!-- Support Link -->
+        <div class="sidebar-support-link">
+          <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="14" height="14"
+                 stroke="currentColor" stroke-width="2" fill="none"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            Support your developer
+          </a>
+        </div>
+      </aside>
+
+      <!-- RIGHT: GRID -->
+      <div id="content-area">
+
+        <!-- INDEXING PROMPT — shown inline ABOVE the grid, not instead of it -->
+        <div id="indexing-prompt" class="hidden">
+          <div class="prompt-box">
+            <p><strong>Welcome to Yarny - your local YarnVault!</strong></p>
+            <p id="prompt-file-count"></p>
+            <p>Would you like to generate thumbnail previews?<br>
+               This takes a few minutes but makes browsing much more visual. You can stop at any time.</p>
+            <div class="prompt-actions">
+              <button id="btn-prompt-yes" class="btn btn-primary">Yes, generate previews</button>
+              <button id="btn-prompt-no" class="btn btn-ghost">Skip for now</button>
+            </div>
+            <p class="prompt-note">You can always start this later from Settings.</p>
+          </div>
+        </div>
+
+        <!-- MULTI-SELECT ACTION BAR -->
+        <div id="multi-select-bar" class="hidden">
+          <div class="multi-select-info">
+            <span id="multi-select-count">0 selected</span>
+          </div>
+          <div class="multi-select-actions">
+            <button id="btn-bulk-tag" class="btn btn-secondary">Assign Tags</button>
+            <button id="btn-bulk-want" class="btn btn-secondary">Want to make</button>
+            <button id="btn-bulk-move" class="btn btn-secondary">Move to Folder</button>
+            <button id="btn-cancel-select" class="btn btn-ghost">Cancel</button>
+          </div>
+        </div>
+
+        <!-- PATTERNS MOVED OUTSIDE YARNY -->
+        <div id="reconnect-note" class="hidden" role="status">
+          <span id="reconnect-text"></span>
+          <button id="btn-reconnect-review" class="btn btn-primary">Review</button>
+          <button id="btn-reconnect-later" class="btn btn-ghost">Not now</button>
+        </div>
+
+        <!-- ACTIVE FILTERS -->
+        <div id="filter-summary" class="hidden" role="status"></div>
+
+        <!-- PATTERNS INSIDE BOOKS -->
+        <section id="book-hits" class="hidden" aria-labelledby="book-hits-title">
+          <h2 id="book-hits-title">In your books</h2>
+          <div id="book-hits-list"></div>
+          <button id="btn-book-hits-all" class="btn btn-ghost hidden"></button>
+        </section>
+
+        <!-- CONTINUE WORKING -->
+        <section id="continue-section" class="hidden" aria-labelledby="continue-title">
+          <h2 id="continue-title">Continue working</h2>
+          <div id="continue-list"></div>
+        </section>
+
+        <!-- FILE GRID -->
+        <div id="grid-container"></div>
+
+        <!-- EMPTY STATES -->
+        <div id="empty-folder-view" class="view-state hidden">
+          <div class="empty-icon">🧶</div>
+          <h3>This folder is empty</h3>
+          <p>No patterns here yet.</p>
+        </div>
+        <div id="no-results-view" class="view-state hidden">
+          <div class="empty-icon">🔍</div>
+          <h3>No patterns match your search</h3>
+          <p>Try other words or fewer filters.</p>
+          <button id="btn-clear-filters" class="btn btn-secondary">Clear filters</button>
+        </div>
+
+      </div><!-- /content-area -->
+    </div><!-- /main-content -->
+
+  </div><!-- /app-shell -->
+
+  <!-- WELCOME VIEW — shown before folder is selected -->
+  <div id="welcome-view" class="full-view">
+    <div class="welcome-content">
+      <!-- SVG yarn ball illustration -->
+      <h1>Welcome to Yarny - your local YarnVault</h1>
+      <p>Organize your crochet patterns in one cozy place.</p>
+      <div id="reconnect-container" class="hidden">
+        <p>Yarny can't reach your pattern folder right now:<br><strong id="prev-folder-name"></strong></p>
+        <p>Check that its drive is connected, then try again. Your tags, notes and progress are saved.</p>
+        <button id="btn-reconnect-folder" class="btn btn-primary">Try Again</button>
+        <p>or</p>
+      </div>
+      <button id="btn-select-folder" class="btn btn-primary">Select Your Pattern Folder</button>
+    </div>
+  </div>
+
+  <!-- OVERLAYS -->
+  <div id="panel-overlay" class="hidden"></div>
+
+  <!-- VIEWER PANEL (slides in from right) -->
+  <div id="viewer-panel">
+    <div id="viewer-header">
+      <div id="viewer-name">
+        <div id="viewer-title"></div>
+        <span id="viewer-type"></span>
+      </div>
+      <button id="btn-toggle-expand" class="btn-icon" title="Toggle Fullscreen" aria-label="Toggle Fullscreen" style="margin-right: 8px;">
+        <svg class="icon-expand" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        <svg class="icon-compress hidden" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+      </button>
+      <button id="btn-close-viewer" class="btn-icon" title="Close">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div id="viewer-file-bar">
+      <div id="viewer-rating"></div>
+      <div id="viewer-file-actions">
+      <button id="btn-rename-file" class="btn btn-secondary file-action" title="Change the file name of this pattern">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+        Rename
+      </button>
+      <button id="btn-show-folder" class="btn btn-secondary file-action" title="Show this file in File Explorer">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+        Show in folder
+      </button>
+      <button id="btn-crop-thumb" class="btn btn-secondary file-action" title="Choose the part of the page to show as the preview">
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        Set thumbnail
+      </button>
+      </div>
+    </div>
+    <div id="viewer-tags-area">
+      <div id="viewer-tags-container"></div>
+      <div id="viewer-tag-suggestions" class="hidden"></div>
+      <div class="viewer-tag-input-wrapper">
+        <div class="tag-swatch-wrapper" style="width: 16px; height: 16px; flex-shrink: 0;">
+          <input type="color" id="viewer-tag-color" value="#0f766e" class="tag-color-input" title="Color for new tags">
+        </div>
+        <input type="text" id="viewer-tag-input" placeholder="Add tag..." aria-label="Add a tag">
+        <div id="tag-autocomplete-dropdown" class="hidden"></div>
+      </div>
+    </div>
+    <div id="link-bar">
+      <button id="btn-link-back" title="Back" aria-label="Back" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="btn-link-reload" title="Load the page again" aria-label="Load the page again"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+      <span id="link-site"></span>
+      <button id="btn-link-picture" title="Use a picture from your computer as the cover">Choose a picture</button>
+      <button id="btn-link-browser" title="Open this page in your browser">Open in browser</button>
+      <input type="file" id="link-picture" accept="image/*" class="hidden" aria-label="Picture for this link">
+    </div>
+    <div id="viewer-content">
+      <div id="link-view">
+        <div id="link-message" class="hidden" role="status">
+          <p id="link-message-text"></p>
+          <button id="btn-link-retry" class="btn btn-secondary">Try again</button>
+        </div>
+      </div>
+      <div id="crop-box" class="hidden"></div>
+      <div id="page-wrap">
+        <canvas id="pdf-canvas" class="hidden"></canvas>
+        <img id="image-view" class="hidden" alt="" />
+        <div id="line-marker" class="hidden" role="slider" tabindex="0" aria-label="Line marker"
+             aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"
+             title="Drag to move. Drag the bottom edge to change the height.">
+          <div class="line-marker-resize"></div>
+        </div>
+        <div id="note-layer"></div>
+        <div id="note-editor" class="hidden" role="dialog" aria-label="Note">
+          <textarea id="note-text" rows="3" placeholder="Write a note, such as: used 5 mm here" aria-label="Note"></textarea>
+          <div>
+            <button id="btn-note-delete" class="btn btn-ghost">Delete</button>
+            <button id="btn-note-done" class="btn btn-primary">Done</button>
+          </div>
+        </div>
+      </div>
+      <div id="viewer-loading" class="hidden" role="status"></div>
+    </div>
+    <div id="note-hint" class="viewer-line hidden" role="status">Click a spot to pin a note, or drag over a line to highlight it.</div>
+    <div id="web-mark-status" class="viewer-line hidden" role="status"></div>
+    <div id="round-status" class="viewer-line hidden" role="status">
+      <span id="round-text"></span>
+      <strong id="round-reminder" class="hidden"></strong>
+    </div>
+    <div id="viewer-controls">
+      <div id="pdf-controls" class="hidden">
+        <button id="btn-prev-page" title="Previous page" aria-label="Previous page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <input type="number" id="page-num-input" min="1" value="1" aria-label="Page">
+        <span>/ <span id="page-count">1</span></span>
+        <button id="btn-next-page" title="Next page" aria-label="Next page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div id="zoom-controls">
+        <button id="btn-zoom-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button id="btn-zoom-reset" title="Reset zoom">75%</button>
+        <button id="btn-zoom-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+      </div>
+      <div id="round-controls">
+        <button id="btn-prev-round" class="btn btn-secondary" title="Back to the round before" aria-label="Previous round" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <button id="btn-next-round" class="btn btn-primary" title="Move the line marker to the next written round and count it">Next round</button>
+      </div>
+      <div id="tool-controls">
+        <button id="btn-toggle-marker" class="btn btn-secondary tool-btn" aria-pressed="false" title="Add a line marker to this page">Line marker</button>
+        <button id="btn-add-note" class="btn btn-secondary tool-btn" aria-pressed="false" title="Pin a note to a spot on the page, or highlight a line">Add note</button>
+        <button id="btn-toggle-contents" class="btn btn-secondary tool-btn" title="List of the patterns in this file">Contents</button>
+        <button id="btn-toggle-row" class="btn btn-secondary tool-btn" title="Row counter">Counter</button>
+        <button id="btn-toggle-project" class="btn btn-secondary tool-btn" title="Status, hook, yarn, materials, notes and photo">Project</button>
+      </div>
+    </div>
+
+    <div id="bookmarks-section">
+      <div id="bookmark-actions">
+        <button id="btn-add-bookmark" class="btn btn-secondary">Add bookmark</button>
+        <button id="btn-finished" class="btn btn-secondary" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          <span id="finished-text">Mark finished</span>
+        </button>
+      </div>
+      <div id="add-bookmark-form" class="hidden">
+        <input type="text" id="bookmark-label-input" placeholder="e.g. Left off at Row 12">
+        <button id="btn-save-bookmark" class="btn btn-primary">Save</button>
+        <button id="btn-cancel-bookmark" class="btn btn-ghost">Cancel</button>
+      </div>
+      <div id="viewer-bookmarks-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PANEL (slides in from right) -->
+  <div id="settings-panel">
+    <div class="settings-header">
+      <h2>Settings</h2>
+      <button id="btn-close-settings" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-group">
+        <h3>Display</h3>
+        <div class="settings-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <label for="theme-select-settings" style="font-weight:600; font-size:var(--text-sm); margin-bottom:0;">Theme</label>
+          <select id="theme-select-settings" class="theme-select-control" style="padding:4px 8px; border:1px solid var(--color-border); border-radius:4px; background:var(--color-surface); color:var(--color-text);">
+            <option value="light">☀ Cream Teal</option>
+            <option value="dark">◐ Graphite Amber</option>
+            <option value="solarized">◕ Solarized</option>
+            <option value="mono">◧ Black &amp; White</option>
+          </select>
+        </div>
+        <label class="switch-row">Show thumbnail previews <input type="checkbox" role="switch" class="switch" id="setting-thumbnails" checked></label>
+        <label class="switch-row">Show file extensions <input type="checkbox" role="switch" class="switch" id="setting-extensions" checked></label>
+        <label class="switch-row">Compact grid <input type="checkbox" role="switch" class="switch" id="setting-compact"></label>
+      </div>
+      <div class="settings-group">
+        <h3>Scanning</h3>
+        <button id="btn-scan-new" class="btn btn-secondary">Scan for new files</button>
+        <button id="btn-reindex-all" class="btn btn-secondary">Re-index all thumbnails</button>
+        <button id="btn-clear-cache" class="btn btn-secondary">Clear thumbnail cache</button>
+      </div>
+
+      <div class="settings-group">
+        <h3>Finished photos</h3>
+        <p class="settings-note">Yarny saves finished project photos in this folder:</p>
+        <p class="settings-note side-path" id="settings-photo-folder"></p>
+        <button id="btn-photo-folder-change" class="btn btn-secondary">Choose another folder</button>
+        <button id="btn-photo-folder-open" class="btn btn-secondary">Open photo folder</button>
+        <button id="btn-photo-folder-default" class="btn btn-secondary hidden">Use the default folder</button>
+        <p class="settings-note" id="photo-folder-status" role="status">When you choose another folder, Yarny moves its saved photos there.</p>
+      </div>
+
+      <div class="settings-group">
+        <h3>Automatic backups</h3>
+        <p class="settings-note">Yarny backs up your tags, bookmarks, counters and projects each day you use it, and keeps the last 30 daily copies in this folder:</p>
+        <p class="settings-note side-path" id="backup-folder"></p>
+        <button id="btn-backup-folder-change" class="btn btn-secondary">Choose another folder</button>
+        <button id="btn-open-backups" class="btn btn-secondary">Open backup folder</button>
+        <button id="btn-backup-folder-default" class="btn btn-secondary hidden">Use the default folder</button>
+        <p class="settings-note" id="backup-folder-status" role="status">When you choose another folder, Yarny moves its existing backups there.</p>
+      </div>
+
+      <div class="settings-group">
+        <h3>Links</h3>
+        <p class="settings-note">Pages open live from their own website, so the creator gets the visit. Websites can keep cookies here, separate from your browser and from your patterns.</p>
+        <button id="btn-clear-web" class="btn btn-secondary">Clear website data</button>
+        <p class="settings-note" id="clear-web-status" role="status"></p>
+      </div>
+
+      <div class="settings-group">
+        <h3>Data</h3>
+        <button id="btn-export-data" class="btn btn-secondary">Export full backup</button>
+        <button id="btn-import-data" class="btn btn-secondary">Import backup</button>
+        <input type="file" id="import-data-input" accept=".json" class="hidden">
+        <span id="import-status"></span>
+      </div>
+
+      <div class="settings-group settings-danger">
+        <h3>Clear all data</h3>
+        <p class="settings-note">Removes the tags, ratings, bookmarks, counters, custom thumbnails, notes and project details from all patterns. Your pattern files and settings stay. Yarny saves a backup first.</p>
+        <button id="btn-clear-data" class="btn btn-danger">Clear all data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAG MANAGER PANEL (slides in from right) -->
+  <div id="tag-manager-panel">
+    <div class="settings-header">
+      <h2>Tag Manager</h2>
+      <button id="btn-close-tag-manager" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-group">
+        <h3>Suggested tags</h3>
+        <p class="settings-note">Yarny can suggest tags such as Plants, Pets or Sea Creatures from your file names. It can also read patterns with unclear names. You choose what gets added.</p>
+        <button id="btn-suggest-tags" class="btn btn-secondary">Suggest tags for my library</button>
+      </div>
+      <div class="settings-group">
+        <h3>Your tags</h3>
+        <div class="tag-manager-add-row">
+            <div class="tag-swatch-wrapper">
+                <input type="color" id="settings-new-tag-color" value="#0f766e" class="tag-color-input">
+            </div>
+            <input type="text" id="settings-new-tag-input" placeholder="Add a tag..." class="tag-name-input">
+            <button id="btn-settings-add-tag" class="btn-icon" title="Add Tag" style="opacity: 0.6;">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+            </button>
+        </div>
+        <div id="tag-error-message" class="tag-error-msg" style="display: none;">That tag already exists.</div>
+        <div id="merge-status" class="hidden" role="status">
+          <span id="merge-status-text"></span>
+          <button id="btn-merge-undo" class="btn btn-ghost">Undo</button>
+        </div>
+        <button id="btn-merge-tags" class="btn btn-secondary">Merge tags</button>
+        <div id="settings-tag-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT PANEL (slides in from right) -->
+  <div id="about-panel">
+    <div class="settings-header">
+      <h2>About Yarny</h2>
+      <button id="btn-close-about" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body" style="padding: 32px 24px; text-align: center; display: flex; flex-direction: column;">
+      <div style="margin-bottom: 24px;">
+        <img src="icons/icon128.png" width="80" height="80" alt="Yarny Logo" style="filter: drop-shadow(0 4px 12px rgba(0,0,0,0.1));">
+        <h2 style="margin-top: 16px; margin-bottom: 4px; color: var(--color-primary); font-size: 1.5em; font-weight: 700;">Yarny</h2>
+        <div style="color: var(--color-text-muted); font-size: 0.9em; font-weight: 500;">the local YarnVault</div>
+      </div>
+      
+      <p style="color: var(--color-text); line-height: 1.5; margin-bottom: 32px; font-size: var(--text-base);">
+        A modern local pattern organization tool for crocheters and makers. Yarny helps you keep your library tidy, searchable, and easier to manage with tags, favorites, and cleaner pattern organization.
+      </p>
+
+      <div style="text-align: left; background: var(--color-surface-offset); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 20px; margin-bottom: 32px;">
+        <h3 style="margin-top: 0; margin-bottom: 12px; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted);">What Yarny Helps With</h3>
+        <ul style="margin: 0; padding-left: 20px; color: var(--color-text); line-height: 1.6; font-size: var(--text-sm);">
+          <li>Organize your pattern library locally</li>
+          <li>Tag and categorize your collection</li>
+          <li>Mark favorites for quick access</li>
+          <li>Manage pattern details more cleanly</li>
+          <li>Track row counts with less friction</li>
+        </ul>
+      </div>
+
+      <div style="color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.5; margin-top: auto; padding-top: 24px;">
+        <div><strong>Version <span id="about-version">1.17.0</span></strong></div>
+        <div style="margin-top: 4px;">Built for local, private pattern management</div>
+        <div>Part of the Yarny experience</div>
+        <div>© 2026 Marcel Gaida</div>
+        <div>License: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color: var(--color-primary); text-decoration: none;">CC BY-NC 4.0</a></div>
+        <div style="margin-top: 16px;">
+          If you appreciate my work, you can <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" style="color: var(--color-primary); text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;">
+            buy me a coffee
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+              <path d="M20.216 1.879H4.155A2.012 2.012 0 0 0 2.14 3.896v11.53c0 3.393 2.766 6.16 6.159 6.16h5.816c3.392 0 6.158-2.767 6.158-6.16v-1.74a4.57 4.57 0 0 0 1.63-2.923 4.675 4.675 0 0 0 .19-1.328V5.378a3.504 3.504 0 0 0-3.5-3.5h.001A.978.978 0 0 0 20.216 1.88zM20.556 9.435c-.015.688-.238 1.347-.648 1.914a2.91 2.91 0 0 1-1.294 1.05v-6.95h.004a1.867 1.867 0 0 1 1.868 1.867v2.119zm-7.665 4.385c-1.34 1.34-3.518 1.34-4.858 0-.642-.642-.996-1.496-.996-2.404s.354-1.762.996-2.404c1.34-1.34 3.518-1.34 4.858 0 .642.642.996 1.496.996 2.404s-.354 1.762-.996 2.404z"></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW COUNTER PANEL — slides adjacent to viewer -->
+  <div id="row-counter-panel">
+      <div class="row-panel-header">
+          <div class="side-tabs" role="tablist">
+              <button id="side-tab-contents" class="side-tab" role="tab" aria-controls="side-body-contents">Contents</button>
+              <button id="side-tab-counter" class="side-tab" role="tab" aria-controls="side-body-counter">Counter</button>
+              <button id="side-tab-project" class="side-tab" role="tab" aria-controls="side-body-project">Project</button>
+          </div>
+          <button id="btn-close-row" aria-label="Close panel"></button>
+      </div>
+
+      <div class="row-panel-body hidden" id="side-body-contents" role="tabpanel" aria-labelledby="side-tab-contents">
+          <input type="search" id="contents-find" class="hidden" placeholder="Find in this book" aria-label="Find in this book">
+          <p class="side-note" id="contents-status" role="status"></p>
+          <button class="row-reset-btn hidden" id="btn-contents-make">Look for patterns</button>
+          <nav id="contents-list" aria-label="Contents"></nav>
+          <div id="contents-add-form" class="side-field hidden">
+              <label for="contents-add-title">Name for the open page</label>
+              <input type="text" id="contents-add-title" placeholder="e.g. Octopus" maxlength="120">
+              <div class="row-actions">
+                  <button class="row-reset-btn" id="btn-contents-save">Add</button>
+                  <button class="row-reset-btn" id="btn-contents-cancel">Cancel</button>
+              </div>
+          </div>
+          <button class="row-reset-btn" id="btn-contents-add">+ Add this page</button>
+      </div>
+
+      <div class="row-panel-body" id="side-body-counter" role="tabpanel" aria-labelledby="side-tab-counter">
+
+          <div id="counter-tabs" class="chip-row"></div>
+          <div id="row-reminder" class="hidden" role="status"></div>
+
+          <!-- Main counter display -->
+          <div class="row-display-area">
+              <button class="row-btn-large row-dec" id="btn-row-dec" aria-label="Decrease">
+                  <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
+                       stroke-width="2.5" fill="none" stroke-linecap="round">
+                      <line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+              </button>
+
+              <div class="row-count-display">
+                  <span class="row-label">Row</span>
+                  <span id="row-count-value">0</span>
+                  <span id="row-repeat"></span>
+                  <span class="row-hint">↑ ↓ or scroll</span>
+              </div>
+
+              <button class="row-btn-large row-inc" id="btn-row-inc" aria-label="Increase">
+                  <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
+                       stroke-width="2.5" fill="none" stroke-linecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19"/>
+                      <line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+              </button>
+          </div>
+
+          <div class="row-actions">
+              <button class="row-reset-btn" id="btn-row-undo" title="Ctrl+Z">Undo</button>
+              <button class="row-reset-btn" id="btn-row-reset">Reset to 0</button>
+          </div>
+
+          <details id="counter-options" class="side-details">
+              <summary>Name and repeat</summary>
+              <label class="side-field">Name
+                  <input type="text" id="counter-name" maxlength="40">
+              </label>
+              <label class="side-field">Repeat every (rows)
+                  <input type="number" id="counter-repeat" min="2" placeholder="No repeat">
+              </label>
+              <label class="side-check"><input type="checkbox" id="scroll-counts"> Scrolling over the pattern counts rows</label>
+              <button class="row-reset-btn" id="btn-counter-delete">Delete this counter</button>
+          </details>
+
+          <details class="side-details">
+              <summary>Reminders</summary>
+              <div id="reminder-list"></div>
+              <div class="reminder-form">
+                  <select id="reminder-kind" aria-label="When">
+                      <option value="at">At row</option>
+                      <option value="every">Every</option>
+                  </select>
+                  <input type="number" id="reminder-row" min="1" placeholder="Row" aria-label="Row">
+                  <input type="text" id="reminder-text" placeholder="e.g. Add safety eyes" aria-label="Reminder">
+                  <button class="row-reset-btn" id="btn-add-reminder">Add reminder</button>
+              </div>
+          </details>
+
+          <!-- Save as row/round bookmark -->
+          <div class="row-save-section">
+              <div class="row-save-header">Save Row/Round Bookmark</div>
+              <div class="row-save-row" style="flex-direction: column; align-items: stretch; gap: 8px;">
+                  <div style="display: flex; gap: 8px; width: 100%;">
+                      <input type="number" id="row-input" min="0" max="99999" placeholder="Row/Round #" aria-label="Row or round, the same number as the counter" style="width: 80px; flex-shrink: 0;" />
+                      <input type="text" id="row-note-input" placeholder="Part or note" style="flex: 1; min-width: 0;" />
+                  </div>
+                  <button class="btn btn-primary row-save-btn" id="btn-row-save" style="width: 100%; justify-content: center;">Save Bookmark</button>
+              </div>
+          </div>
+
+          <!-- Saved rows list -->
+          <div class="row-rounds-section">
+              <div class="row-rounds-header">Saved Rows/Rounds</div>
+              <div id="row-rounds-list"></div>
+          </div>
+
+      </div>
+
+      <div class="row-panel-body hidden" id="side-body-project" role="tabpanel" aria-labelledby="side-tab-project">
+          <div class="side-field">Status
+              <div id="project-status" class="chip-row"></div>
+              <p class="side-note hidden" id="finished-date"></p>
+          </div>
+          <div class="side-field">
+              <button class="row-reset-btn" id="btn-read-materials">Fill from pattern</button>
+              <p class="side-note" id="materials-status" role="status"></p>
+          </div>
+          <label class="side-field">Hook size
+              <input type="text" id="project-hook" placeholder="e.g. 4 mm">
+          </label>
+          <label class="side-field">Yarn
+              <textarea id="project-yarn" rows="4" placeholder="e.g. Cotton DK, sage green"></textarea>
+          </label>
+          <label class="side-field">Materials
+              <textarea id="project-materials" rows="5" placeholder="One item per line"></textarea>
+          </label>
+          <label class="side-field">Notes
+              <textarea id="project-notes" rows="6" placeholder="Changes, colors, what to remember"></textarea>
+          </label>
+
+          <div id="page-notes" class="hidden">
+              <h3 class="side-heading">Notes on the pages</h3>
+              <div id="page-note-list"></div>
+          </div>
+          <div class="side-field">Finished photo
+              <img id="project-photo" class="hidden" alt="Finished project">
+              <div class="row-actions">
+                  <button class="row-reset-btn" id="btn-photo-add">Add photo</button>
+                  <button class="row-reset-btn hidden" id="btn-photo-remove">Remove</button>
+              </div>
+              <p class="side-note hidden" id="photo-missing">Yarny can't find this photo. Check that its folder or drive is available.</p>
+              <p class="side-note">Yarny saves a copy in the folder below. Your original photo stays where it is. You can choose another folder in Settings.</p>
+              <p class="side-note side-path" id="photo-folder"></p>
+              <button class="row-reset-btn" id="btn-photo-show">Open photo folder</button>
+              <input type="file" id="project-photo-input" accept="image/*" class="hidden">
+          </div>
+      </div>
+  </div>
+
+  <!-- UNDO for a deleted bookmark or note, or a pattern marked as finished -->
+  <div id="undo-message" class="hidden" role="status">
+    <span id="undo-text"></span>
+    <button id="btn-undo-bookmark">Undo</button>
+    <button id="btn-undo-close" title="Close" aria-label="Close">✕</button>
+  </div>
+
+  <!-- PREVIEW PROGRESS: a slim bar below everything else -->
+  <div id="indexing-banner" class="hidden">
+    <span id="indexing-banner-text">Making previews</span>
+    <div id="indexing-progress-bar"><div id="indexing-progress-fill"></div></div>
+    <button id="btn-indexing-stop">Pause</button>
+    <button id="btn-indexing-resume" class="hidden">Resume</button>
+    <button id="btn-indexing-dismiss" class="hidden">Hide</button>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Rename Modal -->
+  <div id="modal-rename" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h3>Rename Pattern</h3>
+      <input type="text" id="rename-input" class="modal-input" placeholder="New filename">
+      <div class="modal-actions">
+        <button id="btn-cancel-rename" class="btn btn-ghost">Cancel</button>
+        <button id="btn-confirm-rename" class="btn btn-primary">Rename</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add a link -->
+  <div id="modal-add-link" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="add-link-title">
+    <div class="modal-content add-link-window">
+      <h3 id="add-link-title">Add a link</h3>
+      <label for="link-url">Web address</label>
+      <input type="text" id="link-url" class="modal-input" placeholder="https://" spellcheck="false" autocomplete="off">
+      <label for="link-name">Name</label>
+      <input type="text" id="link-name" class="modal-input" autocomplete="off">
+      <label for="link-folder">Folder</label>
+      <select id="link-folder" class="modal-input"></select>
+      <p id="link-info" class="settings-note" role="status"></p>
+      <div class="modal-actions">
+        <button id="btn-link-existing" class="btn btn-secondary hidden">Open existing</button>
+        <button id="btn-link-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="btn-link-add" class="btn btn-primary">Add link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Folder Modal -->
+  <div id="modal-new-folder" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h3>Create New Folder</h3>
+      <input type="text" id="new-folder-input" class="modal-input" placeholder="Folder name">
+      <div class="modal-actions">
+        <button id="btn-cancel-new-folder" class="btn btn-ghost">Cancel</button>
+        <button id="btn-confirm-new-folder" class="btn btn-primary">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Tag Modal -->
+  <div id="modal-bulk-tag" class="modal-overlay hidden">
+    <div class="modal-content bulk-tag-window">
+      <h3 style="margin-bottom: 12px;">Assign Tags to Selected</h3>
+      <p id="bulk-tag-info" class="settings-note"></p>
+      <div id="bulk-tag-list"></div>
+      <div class="viewer-tag-input-wrapper" style="position: relative; margin-bottom: 24px;">
+        <div class="modal-inline-form-row">
+            <div class="tag-swatch-wrapper" style="margin-right: 4px;">
+                <input type="color" id="bulk-tag-color" value="#0f766e" class="tag-color-input" title="Color for new tags">
+            </div>
+            <input type="text" id="bulk-tag-input" class="tag-name-input" placeholder="Find or create a tag..." style="flex: 1;">
+        </div>
+        <div id="bulk-tag-autocomplete-dropdown" class="tag-autocomplete-dropdown hidden"></div>
+      </div>
+      <div class="modal-actions" style="justify-content: flex-end; gap: 12px;">
+        <button id="btn-bulk-suggest" class="btn btn-secondary" style="margin-right: auto;">Suggest tags</button>
+        <button id="btn-cancel-bulk-tag" class="btn btn-ghost">Cancel</button>
+        <button id="btn-confirm-bulk-tag" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Surprise me -->
+  <div id="modal-surprise" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="surprise-name">
+    <div class="modal-content surprise-window">
+      <p id="surprise-info" class="settings-note"></p>
+      <div class="surprise-frame"><img id="surprise-picture" alt=""><div id="surprise-cover"></div></div>
+      <h3 id="surprise-name"></h3>
+      <div id="surprise-tags"></div>
+      <button id="btn-surprise-want" class="choice-chip">Want to make</button>
+      <div class="modal-actions">
+        <button id="btn-surprise-close" class="btn btn-ghost">Close</button>
+        <button id="btn-surprise-again" class="btn btn-secondary">Another one</button>
+        <button id="btn-surprise-open" class="btn btn-primary">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Merge tags -->
+  <div id="modal-reconnect" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reconnect-title">
+    <div class="modal-content suggest-window">
+      <h3 id="reconnect-title">Reconnect patterns</h3>
+      <p id="reconnect-info" class="settings-note" role="status"></p>
+      <div id="reconnect-list"></div>
+      <div class="modal-actions">
+        <button id="btn-reconnect-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="btn-reconnect-apply" class="btn btn-primary">Reconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-skipped" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="skipped-title">
+    <div class="modal-content suggest-window">
+      <h3 id="skipped-title">Files that are not shown</h3>
+      <p class="settings-note">Yarny opens PDF, Word (.docx), EPUB, JPG, PNG, WebP and GIF files. To see these here, save them as PDF. Click a file to find it in File Explorer.</p>
+      <div id="skipped-list"></div>
+      <div class="modal-actions"><button id="btn-skipped-close" class="btn btn-primary">Close</button></div>
+    </div>
+  </div>
+
+  <div id="modal-merge" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="merge-title">
+    <div class="modal-content merge-window">
+      <h3 id="merge-title">Merge tags</h3>
+      <label class="merge-field">Merge this tag <select id="merge-from"></select></label>
+      <label class="merge-field">into this tag <select id="merge-into"></select></label>
+      <p id="merge-info" class="settings-note" role="status"></p>
+      <div class="modal-actions">
+        <button id="btn-merge-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="btn-merge-confirm" class="btn btn-primary">Merge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tag suggestions for many patterns -->
+  <div id="modal-suggest" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="suggest-title">
+    <div class="modal-content suggest-window">
+      <h3 id="suggest-title">Suggested tags</h3>
+      <p id="suggest-info" class="settings-note" role="status"></p>
+      <progress id="suggest-progress" class="hidden" aria-label="Patterns read"></progress>
+      <div id="suggest-list"></div>
+      <div class="modal-actions">
+        <button id="btn-suggest-read" class="btn btn-secondary hidden" style="margin-right: auto;"></button>
+        <button id="btn-suggest-undo" class="btn btn-ghost hidden">Undo</button>
+        <button id="btn-suggest-close" class="btn btn-ghost">Cancel</button>
+        <button id="btn-suggest-apply" class="btn btn-primary">Add tags</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="pdf.min.js"></script>
+  <script src="link-url.js"></script>
+  <script src="renderer.js"></script>
+  <script src="progress.js"></script>
+  <script src="counter.js"></script>
+  <script src="materials.js"></script>
+  <script src="projects.js"></script>
+  <script src="rounds.js"></script>
+  <script src="follow.js"></script>
+  <script src="notes.js"></script>
+  <script src="reconnect.js"></script>
+  <script src="browse.js"></script>
+  <script src="book-index.js"></script>
+  <script src="books.js"></script>
+  <script src="tag-suggest.js"></script>
+  <script src="tag-review.js"></script>
+  <script src="links.js"></script>
+  <script src="page-marks.js"></script>
+  <script src="web-marks.js"></script>
+</body>
+</html>
