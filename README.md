@@ -4,20 +4,22 @@ A collection of small apps, browser extensions, scripts, and notebooks for solvi
 
 ## Latest Releases
 You can find the standalone portable executables for our major apps on the **[releases page](https://github.com/marcel-gaida/five_sugar/releases)**. No installation required - just download the .exe and run!
-### [Yarny (Latest Release)](https://github.com/marcel-gaida/five_sugar/releases)
+### [Yarny (v1.17.0)](https://github.com/marcel-gaida/five_sugar/releases/tag/Yarnyv1.17.0)
 A portable, private crochet pattern organizer. 
 * **Local Access:** Browse your pattern folders directly from the app without uploading.
 * **Viewer:** Built-in PDF rendering and image viewer with zooming.
 * **Row Counter:** Full-screen row counter to track your progress seamlessly.
 * **Organization:** Custom tagging, 1-5 star ratings, and smart bookmarking so you never lose your spot.
 * **Privacy First:** 100% private, local storage.
+* **Download:** [Yarny_Portable.exe](https://github.com/marcel-gaida/five_sugar/releases/download/Yarnyv1.17.0/Yarny_Portable.exe) for 64-bit Windows.
 * **Source Code:** See [apps/yarny](apps/yarny) for the code, full guide, and changelog.
-### [KitchenKeeper (v1.42.1)](https://github.com/marcel-gaida/five_sugar/releases)
+### [KitchenKeeper (v1.42.1)](https://github.com/marcel-gaida/five_sugar/releases/tag/KitchenKeeperv1.42.1)
 A local-first recipe organizer to help you save, manage, and view your favorite recipes completely offline.
 * **Local-First Experience:** All recipes and tags are stored locally on your machine. No accounts or cloud sync required.
 * **Cooking:** Large steps, any number of servings, and timers you start from the recipe.
 * **Cookbooks:** Opens PDF, e-book and Word files, lists the recipes inside a book, and makes your own cookbook as a PDF or EPUB.
 * **Web recipes:** Saves a clean copy without ads or pop-ups that works offline. A browser extension is optional.
+* **Download:** [KitchenKeeper_Portable.exe](https://github.com/marcel-gaida/five_sugar/releases/download/KitchenKeeperv1.42.1/KitchenKeeper_Portable.exe) for 64-bit Windows 10 and 11.
 * **Source Code:** See [apps/kitchenkeeper](apps/kitchenkeeper) for the code, full guide, [how-to](apps/kitchenkeeper/docs/HOW-TO.md), and changelog.
 ---
 
