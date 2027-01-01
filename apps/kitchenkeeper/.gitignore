@@ -1,0 +1,20 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node and build outputs
+node_modules/
+dist/
+Release/
+
+# The copy of the extension that the setup makes
+companion/
+
+# Local data and logs
+data/
+*.log
+
+# Old patch scripts, logs and test pages, kept only on this computer
+archive/

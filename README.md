@@ -12,12 +12,13 @@ A portable, private crochet pattern organizer.
 * **Organization:** Custom tagging, 1-5 star ratings, and smart bookmarking so you never lose your spot.
 * **Privacy First:** 100% private, local storage.
 * **Source Code:** See [apps/yarny](apps/yarny) for the code, full guide, and changelog.
-### [KitchenKeeper (v1.0.0)](https://github.com/marcel-gaida/five_sugar/releases)
+### [KitchenKeeper (v1.42.1)](https://github.com/marcel-gaida/five_sugar/releases)
 A local-first recipe organizer to help you save, manage, and view your favorite recipes completely offline.
 * **Local-First Experience:** All recipes and tags are stored locally on your machine. No accounts or cloud sync required.
-* **Timers:** Launches your native Windows timer directly from the app to keep your cooking on track.
-* **Organization:** Built-in tag manager for cuisines and dietary needs, plus file system integration.
-* **Companion Extension:** Save recipes directly from your browser to your local vault with a single click.
+* **Cooking:** Large steps, any number of servings, and timers you start from the recipe.
+* **Cookbooks:** Opens PDF, e-book and Word files, lists the recipes inside a book, and makes your own cookbook as a PDF or EPUB.
+* **Web recipes:** Saves a clean copy without ads or pop-ups that works offline. A browser extension is optional.
+* **Source Code:** See [apps/kitchenkeeper](apps/kitchenkeeper) for the code, full guide, [how-to](apps/kitchenkeeper/docs/HOW-TO.md), and changelog.
 ---
 
 ## Repository layout
