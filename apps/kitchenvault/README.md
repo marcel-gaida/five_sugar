@@ -123,3 +123,10 @@ Firefox lets extensions read a folder, but not write to it.
 
 ## Data Privacy
 Everything is stored locally on your device in `chrome.storage.local`. No data is ever sent to any external server. You can export your tags, ratings, and bookmarks as a JSON file from the Settings panel.
+
+## License
+Kitchen Vault was created by Marcel Gaida. © 2026 Marcel Gaida.
+
+It is licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it for noncommercial purposes if you give credit to Marcel Gaida. The full text is in [LICENSE](LICENSE).
+
+PDF.js is a separate project and keeps its own license (Apache 2.0).

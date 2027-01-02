@@ -96,3 +96,9 @@ The extension is built natively using web technologies, without heavy frameworks
 ## Windows Desktop App
 If you are on Windows, I have also created a standalone desktop version called [Yarny](https://github.com/marcel-gaida/five_sugar/releases/tag/Yarnyv1.17.0). It is a portable application; no installation is required, and it offers enhanced organizational features directly within the app.
 
+## License
+Yarn Vault was created by Marcel Gaida. © 2026 Marcel Gaida.
+
+It is licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). You may share and adapt it for noncommercial purposes if you give credit to Marcel Gaida. The full text is in [LICENSE](LICENSE).
+
+PDF.js is a separate project and keeps its own license (Apache 2.0).

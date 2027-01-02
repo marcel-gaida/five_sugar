@@ -2182,6 +2182,8 @@ mark {
 #about-dialog p + p { margin-top: 8px; }
 #about-dialog .about-coffee { margin-top: 16px; }
 .about-coffee a { color: var(--color-primary); font-weight: 600; }
+#about-dialog .about-license { font-size: var(--text-xs); color: var(--color-text-muted); }
+.about-license a { color: var(--color-primary); }
 .about-link { display: block; margin: 0 auto 8px; font-size: 13px; color: var(--color-text-muted); }
 .about-link:hover { color: var(--color-text); text-decoration: underline; }
 

@@ -13,6 +13,7 @@
 - When you open another library folder, its own backup is loaded. The data of the folder you leave is saved there first.
 - Importing a backup checks the file first and keeps a dated copy of your current data.
 - Sorting by stars puts files without a rating last.
+- The license is CC BY-NC 4.0, the same as Yarny and KitchenKeeper. The license file, the README and the About window show it with the copyright.
 
 ### Fixed
 - **Send to Kitchen Vault** keeps recipes until the library is open, also when several are sent or the browser has put the tab to sleep.
