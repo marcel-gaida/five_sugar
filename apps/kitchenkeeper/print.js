@@ -32,9 +32,10 @@ async function printPicture(file) {
 }
 
 function printSource(file) {
-    const own = file.type === 'html' && KitchenOwnRecipe.readPage(document.getElementById('html-view').contentDocument)?.recipe;
-    if (own && (own.author || own.site)) return [...new Set([own.author, own.site])].filter(Boolean).join(', ');
-    const address = file.url || document.querySelector('#source-banner a[href^="http"]')?.href;
+    const address = file.url || document.querySelector('#source-banner .kv-source-link')?.textContent;
+    const page = file.type === 'html' && document.getElementById('html-view').contentDocument;
+    const { author, site } = page ? readWebRecipe(page, address || '') : {};
+    if (author || site) return [...new Set([author, site])].filter(Boolean).join(', ');
     try { return address ? new URL(address).hostname.replace(/^www\./, '') : ''; } catch (e) { return ''; }
 }
 

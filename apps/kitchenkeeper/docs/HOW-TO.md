@@ -20,7 +20,7 @@ Recipe names, covers and pages in the pictures are blurred on purpose. The tomat
 
 ## Start
 
-You need 64-bit Windows 10 or 11.
+You need 64-bit Windows 10 or 11. For Linux, see the [Linux version](https://github.com/marcel-gaida/five_sugar/tree/main/apps/kitchenkeeper-linux).
 
 1. Download `KitchenKeeper_Portable.exe` from the [releases page](https://github.com/marcel-gaida/five_sugar/releases).
 2. Put it in a folder of its own, for example `Documents\KitchenKeeper`.

@@ -214,8 +214,17 @@
         let copy = null;
         let askedFor = '';
         let waitsForFolder = false;
+        let choice = null; // "Save as New" or "Replace", when the browser asks for the folder in between
+        let closeSetup = null;
+
+        /** The tab with the folder may close now. Until then it keeps the access of the browser. */
+        function finished() {
+            closeSetup?.(true);
+            closeSetup = null;
+        }
 
         function cleanup() {
+            finished();
             chrome.runtime?.onMessage?.removeListener(folderReady);
             container.remove();
         }
@@ -224,7 +233,8 @@
         function folderReady(message, sender, sendResponse) {
             if (message.action !== 'folder_ready' || !waitsForFolder) return;
             waitsForFolder = false;
-            submit().then(() => sendResponse(true));
+            closeSetup = sendResponse;
+            submit(false, choice && choice.title === input.value.trim() ? choice.mode : '');
             return true;
         }
         chrome.runtime.onMessage.addListener(folderReady);
@@ -246,14 +256,14 @@
             input.focus();
         }
 
-        async function submit(replace) {
+        async function submit(replace, chosen) {
             const title = input.value.trim();
             if (!title) {
                 input.style.borderColor = '#c94a47';
                 input.focus();
                 return;
             }
-            const mode = askedFor ? (replace ? 'replace' : 'new') : 'ask';
+            const mode = chosen ? chosen : askedFor ? (replace ? 'replace' : 'new') : 'ask';
             say('');
             waitsForFolder = false;
             try {
@@ -266,6 +276,7 @@
                 if (new Blob([copy.html]).size > 62 * 1024 * 1024) throw new Error('The page is too large to save. Its pictures are over 60 MB.');
                 const res = await chrome.runtime.sendMessage({ action: 'save_recipe_details', title, html: copy.html, mode });
                 if (res && res.success) {
+                    askedFor = '';
                     btnReplace.hidden = true;
                     btnSave.textContent = 'Saved';
                     const lost = [
@@ -292,6 +303,7 @@
                         ? 'Your browser asks again for access to your recipe folder. Click "Allow Access" in the tab that opens now, and the recipe is saved.'
                         : 'Choose your recipe folder in the tab that opens now, and the recipe is saved.', true);
                     waitsForFolder = true;
+                    choice = mode === 'ask' ? null : { title, mode };
                     chrome.runtime.sendMessage({ action: 'open_options' });
                     return;
                 }
@@ -300,6 +312,8 @@
                 console.error(e);
                 ready();
                 say('Not saved. ' + (chrome.runtime?.id ? e.message : 'The extension was updated. Close this and right-click again.'), true);
+            } finally {
+                if (!askedFor) finished(); // not while "already in your folder" waits for an answer
             }
         }
 

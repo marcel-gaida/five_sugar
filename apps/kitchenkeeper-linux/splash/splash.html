@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Title; src: url(../vendor/cookbook-fonts/jost-latin-600-normal.woff); }
+  @font-face { font-family: Text; src: url(../vendor/cookbook-fonts/nunito-sans-latin-400-normal.woff); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 520px; height: 300px; overflow: hidden; background: #fff; border: 1px solid #cfdcd9; font-family: Text; color: #1f2d2b; position: relative; }
+  .mark { position: absolute; left: 48px; top: 40px; width: 122px; height: 122px; }
+  h1 { position: absolute; left: 200px; top: 42px; font: 38px/1 Title; letter-spacing: -.5px; }
+  .what { position: absolute; left: 201px; top: 90px; font-size: 14px; line-height: 20px; color: #465653; }
+  footer { position: absolute; left: 48px; right: 48px; bottom: 22px; display: flex; justify-content: space-between; font-size: 12px; color: #5b6b68; }
+  /* Only in the window of splash-window.js. In the .exe, portable.nsi draws these three. */
+  .live { display: none; position: absolute; left: 48px; width: 424px; font-size: 12px; line-height: 20px; }
+  html[data-live] .live { display: block; }
+  #version { left: 201px; top: 143px; width: 200px; color: #5b6b68; }
+  #status { top: 192px; }
+  #bar { top: 218px; height: 4px; overflow: hidden; background: #dfe9e7; }
+  #bar::after { content: ''; display: block; width: 110px; height: 4px; background: #0b7a70; animation: move 1.9s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { #bar::after { animation: none; } }
+  @keyframes move { from { transform: translateX(-110px); } to { transform: translateX(424px); } }
+</style>
+<img class="mark" src="../icons/icon256.png">
+<h1>KitchenKeeper</h1>
+<p class="what">Your recipes,<br>organized on your own computer</p>
+<p id="version" class="live"></p>
+<p id="status" class="live" role="status">Starting KitchenKeeper...</p>
+<div id="bar" class="live"></div>
+<footer><span>© 2026 Marcel Gaida</span><span>License: CC BY-NC 4.0</span></footer>

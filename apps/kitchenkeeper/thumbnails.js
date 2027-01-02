@@ -138,6 +138,7 @@ async function generateAndCacheThumb(path) {
         else if (fileObj.type === 'html') mimeType = 'text/html';
         const file = new Blob([validBuffer], { type: mimeType });
         const canvas = document.createElement('canvas');
+        canvas.getContext('2d', { willReadFrequently: true }); // drawn without the graphics card, because some drivers give back a black picture
 
         if (fileObj.type === 'image' || isLink(fileObj)) {
             const img = new Image();

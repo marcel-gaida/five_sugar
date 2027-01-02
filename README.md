@@ -13,14 +13,15 @@ A portable, private crochet pattern organizer.
 * **Privacy First:** 100% private, local storage.
 * **Download:** [Yarny_Portable.exe](https://github.com/marcel-gaida/five_sugar/releases/download/Yarnyv1.17.0/Yarny_Portable.exe) for 64-bit Windows.
 * **Source Code:** See [apps/yarny](apps/yarny) for the code, full guide, and changelog.
-### [KitchenKeeper (v1.42.1)](https://github.com/marcel-gaida/five_sugar/releases/tag/KitchenKeeperv1.42.1)
+### [KitchenKeeper (v1.43.0)](https://github.com/marcel-gaida/five_sugar/releases/tag/KitchenKeeperv1.43.0)
 A local-first recipe organizer to help you save, manage, and view your favorite recipes completely offline.
 * **Local-First Experience:** All recipes and tags are stored locally on your machine. No accounts or cloud sync required.
 * **Cooking:** Large steps, any number of servings, and timers you start from the recipe.
 * **Cookbooks:** Opens PDF, e-book and Word files, lists the recipes inside a book, and makes your own cookbook as a PDF or EPUB.
 * **Web recipes:** Saves a clean copy without ads or pop-ups that works offline. A browser extension is optional.
-* **Download:** [KitchenKeeper_Portable.exe](https://github.com/marcel-gaida/five_sugar/releases/download/KitchenKeeperv1.42.1/KitchenKeeper_Portable.exe) for 64-bit Windows 10 and 11.
+* **Download:** [KitchenKeeper_Portable.exe](https://github.com/marcel-gaida/five_sugar/releases/download/KitchenKeeperv1.43.0/KitchenKeeper_Portable.exe) for 64-bit Windows 10 and 11.
 * **Source Code:** See [apps/kitchenkeeper](apps/kitchenkeeper) for the code, full guide, [how-to](apps/kitchenkeeper/docs/HOW-TO.md), and changelog.
+* **Linux:** The source code is in [apps/kitchenkeeper-linux](apps/kitchenkeeper-linux), with the steps to build it. There is no ready-made download.
 ---
 
 ## Repository layout

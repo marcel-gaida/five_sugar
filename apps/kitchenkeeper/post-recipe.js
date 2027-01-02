@@ -68,6 +68,9 @@
             const n = next(i);
             const afterBlank = i > 0 && !lines[i - 1].text;
 
+            // "Recipe:" below the ingredients: the steps follow, and they belong to all of them
+            if (items.length && NO_NAME.test(text) && lines[n] && !isItem(n) && DO.test(lines[n].text)) { mode = 'steps'; headed = true; part = outer = ''; continue; }
+
             // ---- Names of the recipe and of its parts
             if (title(i) && (!bullet || /:$/.test(text) || (!items.length && isList(lines[n]?.text || '')))) {
                 const colon = /:$/.test(text);

@@ -31,7 +31,7 @@
             const id = await chrome.downloads.download({ url, filename: `KitchenKeeper/${fileStem(title)}.html`, saveAs: false, conflictAction: 'uniquify' });
             const { filename } = await finished(id);
             // With another download folder in the settings of Firefox, the app may not find the recipe.
-            const found = /[\\/]Downloads[\\/]KitchenKeeper[\\/][^\\/]+$/i.test(filename);
+            const found = /[\\/](?:Downloads|T\u00e9l\u00e9chargements|Descargas)[\\/]KitchenKeeper[\\/][^\\/]+$/i.test(filename);
             return { success: true, note: found ? '' : `Saved as ${filename}. If it does not appear in KitchenKeeper, move this file into your recipe folder.` };
         } finally { URL.revokeObjectURL(url); }
     };

@@ -115,3 +115,9 @@ test('the saved page names its source and can not run anything', () => {
     assert.ok(html.includes('<h3>Frosting</h3>') && html.includes('recipe-source-url" content="https://www.instagram.com/p/x/"') && html.includes("default-src 'none'"));
     assert.ok(!html.includes('<img onerror') && !html.includes('A <b>') && !html.includes('Cake </script>'));
 });
+
+test('steps below "Recipe:" do not belong to the last part of the ingredients', () => {
+    const r = P.recipeFrom('Dry Ingredients:\n- 1.5 Cups Flour\n- 2 Tsp Baking Powder\nWet Ingredients:\n- 2 Large Eggs\n- 1 Cup of Milk\n\nRecipe:\n1. Combine all dry ingredients and set aside.\n2. Combine all wet ingredients.\n3. Fry until golden.');
+    assert.equal(r.steps, 'Combine all dry ingredients and set aside.\nCombine all wet ingredients.\nFry until golden.');
+    assert.deepEqual(r.ingredients.split('\n').filter(t => t.endsWith(':')), ['Dry Ingredients:', 'Wet Ingredients:']);
+});

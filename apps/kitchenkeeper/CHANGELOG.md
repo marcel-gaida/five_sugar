@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.43.0] - 2027-01-01
+### Added
+- The source code of a **Linux version** is in [apps/kitchenkeeper-linux](https://github.com/marcel-gaida/five_sugar/tree/main/apps/kitchenkeeper-linux).
+### Fixed
+- **Printed recipes** saved from a website or YouTube now show their author and source below the title.
+- **Printed recipes** with ten or more steps no longer lose the first digit of the step number with wide fonts.
+- **YouTube recipes** no longer start their steps with a leftover heading such as "Wet Ingredients:".
+- **Companion extension (Chrome, Edge):** when a recipe already exists and the browser asks for access to the folder again, **Save as New** and **Replace** now finish saving. Before, they only led back to the permission page.
+- **Companion extension (Firefox):** no needless note when the download folder has a French or Spanish name.
+- The small pictures of PDF files and e-books are no longer black with some graphics drivers.
+- In a small window, the search box no longer covers the edge of the logo.
+### To do after the update
+- If you use the companion extension, open **Settings**, choose **Recipes**, click **Set Up Browser Companion** again and reload the extension in your browser.
+
 ## [1.42.1] - 2027-01-01
 ### Fixed
 - A saved web page no longer has two scroll bars in a low window.

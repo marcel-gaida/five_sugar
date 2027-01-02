@@ -2,7 +2,9 @@
 
 A recipe organizer and viewer for Windows. KitchenKeeper works with the recipe files already on your computer, with no account and no subscription.
 
-**Current version: 1.42.1** (see the [changelog](CHANGELOG.md))
+**Current version: 1.43.0** (see the [changelog](CHANGELOG.md))
+
+**Linux:** the source code of the Linux version is in [apps/kitchenkeeper-linux](https://github.com/marcel-gaida/five_sugar/tree/main/apps/kitchenkeeper-linux), with the steps to build it. There is no ready-made download for Linux.
 
 ![KitchenKeeper library with folders on the left, the Continue cooking row at the top and recipe cards with stars and tags](docs/screenshots/library.png)
 

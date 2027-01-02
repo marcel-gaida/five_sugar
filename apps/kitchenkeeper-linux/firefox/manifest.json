@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "KitchenKeeper Companion",
+  "version": "1.4",
+  "description": "Send recipes and articles directly to your local KitchenKeeper vault.",
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "scripting",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_popup": "options.html"
+  },
+  "background": {
+    "scripts": ["get-file.js", "save.js", "background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "kitchenkeeper-companion@marcel-gaida.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["icon-48.png"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

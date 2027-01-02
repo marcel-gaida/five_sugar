@@ -1,0 +1,163 @@
+{
+  "name": "kitchenkeeper",
+  "version": "1.43.0",
+  "description": "A local recipe organizer.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/encoding.test.js tests/structure.test.js tests/data-store.test.js tests/linux.test.js tests/backup-folder.test.js tests/reconnect.test.js tests/details.test.js tests/clean-copy.test.js tests/web-saver.test.js tests/epub.test.js tests/book-index.test.js tests/ingredients.test.js tests/find.test.js tests/recipe-search.test.js tests/recipe-text.test.js tests/recipe-units.test.js tests/shopping-sum.test.js tests/shopping-parts.test.js tests/links.test.js tests/notes.test.js tests/cookbook.test.js tests/cookbook-servings.test.js tests/inbox.test.js tests/post-recipe.test.js tests/own-recipe.test.js tests/recipe-table.test.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux"
+  },
+  "build": {
+    "beforePack": "./splash/use-splash.js",
+    "appId": "com.antigravity.kitchenvault",
+    "productName": "KitchenKeeper",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "splash-window.js",
+      "app-folder.js",
+      "save-dialog.js",
+      "splash/splash.html",
+      "preload.js",
+      "data-store.js",
+      "index.html",
+      "style.css",
+      "state.js",
+      "storage.js",
+      "cooking.js",
+      "find.js",
+      "library.js",
+      "recipe-search.js",
+      "search-index.js",
+      "progress.js",
+      "tag-words.js",
+      "tag-manager.js",
+      "tag-suggest.js",
+      "web-pages.js",
+      "thumbnails.js",
+      "timer.js",
+      "saved-page.js",
+      "video-player.js",
+      "viewer.js",
+      "thumb-picker.js",
+      "web-saver.js",
+      "web-saver-preload.js",
+      "convert.js",
+      "epub.js",
+      "join-pdf.js",
+      "pdf-tools.js",
+      "cookbook-text.js",
+      "cookbook-index.js",
+      "cookbook-marks.js",
+      "cookbook-shelf.js",
+      "cookbook-extras.js",
+      "cookbook-tables.js",
+      "cookbook-servings.js",
+      "cookbook-source.js",
+      "cookbook-editor.js",
+      "cookbook.js",
+      "cookbook-view.js",
+      "recipe-table.js",
+      "table-view.js",
+      "scale-view.js",
+      "cookbook-pages.js",
+      "cookbook-maker.js",
+      "word-page.html",
+      "word-page.js",
+      "book-index.js",
+      "books.js",
+      "book-recipes.js",
+      "link-url.js",
+      "post-recipe.js",
+      "own-recipe.js",
+      "own-editor.js",
+      "cover-art.js",
+      "links.js",
+      "web-links.js",
+      "page-notes.js",
+      "ingredients.js",
+      "recipe-text.js",
+      "recipe-parts.js",
+      "recipe-units.js",
+      "recipe-source.js",
+      "cook-mode.js",
+      "print.js",
+      "menus.js",
+      "ocr.js",
+      "vendor/**/*",
+      "bookmarks.js",
+      "annotations.js",
+      "tags.js",
+      "settings.js",
+      "converter.js",
+      "altitude.js",
+      "shopping.js",
+      "shopping-sum.js",
+      "shopping-parts.js",
+      "folder-icons.js",
+      "bulk.js",
+      "companion.js",
+      "reconnect.js",
+      "renderer.js",
+      "conversionData.js",
+      "fuse.js",
+      "pdf-reader.js",
+      "icons/**/*",
+      "extension/**/*",
+      "firefox/**/*",
+      "inbox.js",
+      "LICENSE"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": "portable",
+      "icon": "icons/icon.ico"
+    },
+    "portable": {
+      "artifactName": "KitchenKeeper_Portable.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "icons/source_logo.png",
+      "category": "Utility",
+      "executableName": "kitchenkeeper",
+      "synopsis": "A local recipe organizer",
+      "syncDesktopName": true
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "appImage": {
+      "artifactName": "KitchenKeeper_Linux.AppImage"
+    }
+  },
+  "desktopName": "kitchenkeeper.desktop",
+  "author": "Marcel Gaida",
+  "license": "CC-BY-NC-4.0",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.2.3",
+    "app-builder-lib": {
+      "semver": "^7.8.6",
+      "minimatch": "^11.0.31"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.31"
+    }
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+}

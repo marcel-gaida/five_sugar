@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <!-- Only the scripts of the app can run. Pages saved with older versions still need their styles and pictures from the web. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https: http:; img-src 'self' data: blob: https: http:; font-src 'self' data: https: http:; connect-src 'self' data: blob: https: http:; frame-src blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KitchenKeeper</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- TITLE BAR -->
+  <div id="title-bar">
+    <div class="title-bar-drag"></div>
+    <div class="title-bar-title">KitchenKeeper</div>
+    <div class="title-bar-controls">
+      <button id="btn-minimize" aria-label="Minimize" title="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><path fill="currentColor" d="M1 5.5h10v1H1z"/></svg>
+      </button>
+      <button id="btn-maximize" aria-label="Maximize" title="Maximize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><path fill="currentColor" d="M1 1v10h10V1H1zm1 1h8v8H2V2z"/></svg>
+      </button>
+      <button id="btn-close" aria-label="Close" title="Close" class="btn-close-window">
+        <svg width="12" height="12" viewBox="0 0 12 12"><path fill="currentColor" d="M1.5 1.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- APP SHELL — always visible once folder is selected -->
+  <div id="app-shell" class="hidden">
+
+    <!-- ===== HEADER ===== -->
+    <header id="app-header">
+      <div class="header-logo" style="display:flex; align-items:center; gap:8px;">
+        <img src="icons/icon48.png" alt="" style="width: 24px; height: 24px;">
+        <span class="logo-text">KitchenKeeper - your local recipe library</span>
+      </div>
+      <div class="header-search">
+        <input type="text" id="search-input" placeholder="Search names, ingredients, tags..." autocomplete="off">
+        <button id="btn-clear-search" class="hidden">✕</button>
+      </div>
+      <div class="header-actions">
+        <div class="view-toggles" id="view-mode-toggles">
+          <button id="btn-view-grid" class="btn-icon active" title="Grid View">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </button>
+          <button id="btn-view-list" class="btn-icon" title="List View">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          </button>
+        </div>
+        <div class="header-divider"></div>
+        <select id="theme-select" class="theme-select-control" title="Theme" aria-label="Select theme">
+          <option value="light">☀ Cream Teal</option>
+          <option value="dark">◐ Graphite Amber</option>
+          <option value="solarized">◕ Solarized</option>
+        </select>
+        <button id="btn-all-shopping" class="btn-icon" aria-label="Shopping list for all recipes" title="Shopping list for all recipes">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+        </button>
+        <button id="btn-cookbook" class="btn-icon" aria-label="My cookbooks" title="My cookbooks">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17V3H7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h12v4H7a2 2 0 0 1-2-2M9 7.5h6"/></svg>
+        </button>
+        <button id="tag-manager-toggle" class="btn-icon" aria-label="Tag Manager" title="Tag Manager">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01"/></svg>
+        </button>
+        <button id="about-toggle" class="btn-icon" aria-label="About" title="About">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+        </button>
+        <button id="settings-toggle" class="btn-icon" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- FILTER BAR -->
+    <div id="filter-bar">
+      <span id="search-count" class="hidden"></span>
+      <select id="filter-type">
+        <option value="all">All Types</option>
+        <option value="pdf">PDF</option>
+        <option value="image">Images</option>
+        <option value="html">Web Recipes</option>
+        <option value="link">Links and Videos</option>
+        <option value="epub">E-books</option>
+        <option value="word">Word</option>
+      </select>
+      <select id="filter-rating" aria-label="Rating">
+        <option value="0">Any Rating</option>
+        <option value="5">5 stars</option>
+        <option value="4">4 stars</option>
+        <option value="3">3 stars</option>
+        <option value="2">2 stars</option>
+        <option value="1">1 star</option>
+        <option value="none">Not rated</option>
+        <option value="4+">4 stars or more</option>
+        <option value="3+">3 stars or more</option>
+        <option value="2+">2 stars or more</option>
+        <option value="1+">Rated (any stars)</option>
+      </select>
+      <select id="filter-status" aria-label="Cooked">
+        <option value="all">Any Status</option>
+        <option value="want">Want to cook</option>
+        <option value="cooked">Cooked</option>
+        <option value="never">Not cooked yet</option>
+      </select>
+      <select id="filter-tag" aria-label="Tag"></select>
+      <select id="sort-by" aria-label="Sort by">
+        <option value="name-asc">Name (A → Z)</option>
+        <option value="name-desc">Name (Z → A)</option>
+        <option value="rating-desc">Rating (High → Low)</option>
+        <option value="rating-asc">Rating (Low → High)</option>
+        <option value="added-desc">Date added (newest)</option>
+        <option value="added-asc">Date added (oldest)</option>
+        <option value="opened">Last opened</option>
+      </select>
+      <div class="slider-group" id="size-slider-group">
+        <svg class="slider-icon" viewBox="0 0 24 24" width="15" height="15"
+             stroke="currentColor" stroke-width="2" fill="none"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="16.5" y1="16.5" x2="22" y2="22"/>
+        </svg>
+        <input type="range" id="card-size-slider" min="100" max="400" value="160" step="10" title="Adjust Card Size">
+      </div>
+      <div style="flex: 1;"></div>
+      <button id="btn-pantry" class="btn btn-ghost" title="What can I cook with what I have?">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 6V3M15 6V3"/></svg>
+        Cook with...
+      </button>
+      <button id="btn-surprise" class="btn btn-ghost" title="Pick a recipe for me">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        Surprise me
+      </button>
+      <button id="btn-write-recipe" class="btn btn-ghost" title="Write your own recipe">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>
+        Write a recipe
+      </button>
+      <button id="btn-add-url" class="btn btn-ghost">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Add from URL
+      </button>
+      <button id="btn-change-folder" class="btn btn-ghost" title="Change Folder" aria-label="Change Folder">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7a2 2 0 0 1 2-2h3.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+          <path d="M9 14h6M12 11.5l2.5 2.5-2.5 2.5"/>
+        </svg>
+        <span class="btn-label">Change Folder</span>
+      </button>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div id="main-content">
+
+      <!-- ===== SIDEBAR ===== -->
+      <aside id="sidebar">
+        <div id="sidebar-tabs">
+          <button id="tab-folders" class="tab-btn active">Folders</button>
+          <button id="tab-bookmarks" class="tab-btn">Bookmarks</button>
+        </div>
+        
+          <div id="panel-folders">
+            <div class="sidebar-section-header" style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 8px; padding-left: 8px;">
+              <button id="btn-new-folder" class="btn btn-ghost" title="New Folder" style="padding: 2px 6px; font-size: 11px; display: flex; align-items: center; gap: 4px;">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/></svg>
+                New Folder
+              </button>
+            </div>
+            <div id="folder-tree"></div>
+
+        </div>
+        <div id="panel-bookmarks" class="hidden">
+          <div id="sidebar-bookmarks-list"></div>
+        </div>
+        
+
+        <!-- LIBRARY LOCATION -->
+        <div class="sidebar-library-location">
+          <h4 class="sidebar-location-header">Library Location</h4>
+          <nav id="breadcrumbs"></nav>
+        </div>
+        
+        <!-- Support Link -->
+        <div class="sidebar-support-link">
+          <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="14" height="14"
+                 stroke="currentColor" stroke-width="2" fill="none"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            Support your developer
+          </a>
+        </div>
+      </aside>
+
+      <!-- RIGHT: GRID -->
+      <div id="content-area">
+
+        <!-- INDEXING PROMPT — shown inline ABOVE the grid, not instead of it -->
+        <div id="indexing-prompt" class="hidden">
+          <div class="prompt-box">
+            <p><strong>Welcome to KitchenKeeper!</strong></p>
+            <p id="prompt-file-count"></p>
+            <p>Would you like to generate thumbnail previews?<br>
+               This takes a few minutes but makes browsing much more visual. You can stop at any time.</p>
+            <div class="prompt-actions">
+              <button id="btn-prompt-yes" class="btn btn-primary">Yes, generate previews</button>
+              <button id="btn-prompt-no" class="btn btn-ghost">Skip for now</button>
+            </div>
+            <p class="prompt-note">You can always start this later from Settings.</p>
+          </div>
+        </div>
+
+        <!-- INDEXING PROGRESS BANNER -->
+        <div id="indexing-banner" class="hidden">
+          <span id="indexing-banner-text">Indexing thumbnails...</span>
+          <div id="indexing-progress-bar"><div id="indexing-progress-fill"></div></div>
+          <button id="btn-indexing-stop">Pause</button>
+          <button id="btn-indexing-resume" class="hidden">Resume</button>
+          <button id="btn-indexing-dismiss" class="hidden">Dismiss</button>
+        </div>
+
+        <!-- RECIPES MOVED OUTSIDE KITCHENKEEPER -->
+        <div id="reconnect-note" class="hidden" role="status">
+          <span id="reconnect-text"></span>
+          <button id="btn-reconnect-review" class="btn btn-primary">Review</button>
+          <button id="btn-reconnect-later" class="btn btn-ghost">Not now</button>
+        </div>
+
+        <!-- FILTERS THAT ARE ON -->
+        <div id="filter-summary" class="hidden" role="group" aria-label="Filters"></div>
+
+        <!-- RECIPES OPENED LATELY -->
+        <section id="continue-section" class="hidden" aria-labelledby="continue-title">
+          <h3 id="continue-title">Continue cooking</h3>
+          <div id="continue-list"></div>
+        </section>
+
+        <!-- RECIPES INSIDE BOOKS THAT MATCH THE SEARCH -->
+        <section id="book-hits" class="hidden" aria-labelledby="book-hits-title">
+          <h3 id="book-hits-title">In your books</h3>
+          <div id="book-hits-list"></div>
+          <button id="btn-book-hits-all" class="btn btn-ghost"></button>
+        </section>
+
+        <!-- FILE GRID -->
+        <div id="grid-container"></div>
+
+        <!-- BULK ACTION BAR -->
+        <div id="bulk-action-bar" class="hidden" style="position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: 0 8px 24px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 12px; padding: 12px 20px; z-index: 100;">
+            <div style="font-weight: 600; color: var(--color-text); font-size: var(--text-sm);"><span id="bulk-selected-count">0</span> Selected</div>
+            <div style="width: 1px; height: 24px; background: var(--color-border);"></div>
+            <button id="btn-bulk-add-tags" class="btn btn-secondary">Add Tags</button>
+            <button id="btn-bulk-remove-tags" class="btn btn-secondary">Remove Tags</button>
+            <button id="btn-bulk-cookbook" class="btn btn-secondary">Add to cookbook</button>
+            <button id="btn-bulk-move" class="btn btn-secondary">Move</button>
+            <button id="btn-bulk-delete" class="btn btn-secondary" style="color: var(--color-danger); border-color: var(--color-danger);">Delete</button>
+            <button id="btn-bulk-clear" class="btn btn-ghost" style="color: var(--color-danger);">✕ Clear</button>
+        </div>
+
+        <!-- EMPTY STATES -->
+        <div id="empty-folder-view" class="view-state hidden">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <h3>This folder is empty</h3>
+          <p>No recipes here yet.</p>
+        </div>
+        <div id="no-results-view" class="view-state hidden">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3>No recipes match your search</h3>
+          <p>Try adjusting your filters or search terms.</p>
+        </div>
+
+      </div><!-- /content-area -->
+    </div><!-- /main-content -->
+
+  </div><!-- /app-shell -->
+
+  <!-- WELCOME VIEW — shown before folder is selected -->
+  <div id="welcome-view" class="full-view">
+    <div class="welcome-content">
+      <!-- Cooking illustration placeholder -->
+      <h1>Welcome to KitchenKeeper</h1>
+      <p id="welcome-text">Organize your cooking recipes in one cozy place.</p>
+      <div id="welcome-status" class="status-message info hidden" style="margin: 16px auto; padding: 10px; font-size: var(--text-sm); max-width: 320px;"></div>
+      <div id="reconnect-container" class="hidden">
+        <p><span id="reconnect-label">Reconnect to:</span> <strong id="prev-folder-name"></strong></p>
+        <button id="btn-reconnect-folder" class="btn btn-primary">Reconnect Folder</button>
+        <p>or</p>
+      </div>
+      <button id="btn-select-folder" class="btn btn-primary">Select Your Recipe Folder</button>
+    </div>
+  </div>
+
+  <!-- OVERLAYS -->
+  <div id="panel-overlay" class="hidden"></div>
+
+  <!-- VIEWER PANEL (slides in from right) -->
+  <div id="viewer-panel">
+    <div id="viewer-header">
+      <div id="viewer-name">
+        <div id="viewer-title"></div>
+        <span id="viewer-type"></span>
+      </div>
+      <div id="viewer-rating"></div>
+      <button id="btn-toggle-expand" class="btn-icon" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+        <svg class="icon-expand" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        <svg class="icon-compress hidden" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+      </button>
+      <button id="btn-launch-timer" class="btn-icon" title="New timer" aria-label="New timer">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </button>
+      <button id="btn-close-viewer">✕</button>
+    </div>
+    <div id="viewer-tags-area">
+      <div id="viewer-tags-container"></div>
+      <div id="viewer-tag-suggestions" role="group" aria-label="Suggested tags"></div>
+      <div class="viewer-tag-input-wrapper">
+        <div class="tag-swatch-wrapper" style="width: 16px; height: 16px; flex-shrink: 0;">
+          <input type="color" id="viewer-tag-color" value="#0f766e" class="tag-color-input" title="Color for new tags">
+        </div>
+        <input type="text" id="viewer-tag-input" placeholder="Add tag..." aria-label="Add tag" autocomplete="off">
+        <div id="tag-autocomplete-dropdown" class="hidden"></div>
+      </div>
+    </div>
+    <div id="viewer-controls">
+      <button id="btn-toggle-contents" class="btn btn-secondary hidden" title="Contents of this file" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+        <span class="btn-label">Contents</span>
+      </button>
+      <div id="zoom-controls">
+        <button id="btn-zoom-out">−</button>
+        <button id="btn-zoom-reset">75%</button>
+        <button id="btn-zoom-in">+</button>
+      </div>
+      <div id="recipe-layout" class="book-tabs hidden" role="group" aria-label="Layout">
+        <button id="btn-layout-original" class="active" aria-pressed="true" title="Show the original recipe">Original</button>
+        <button id="btn-layout-cookbook" aria-pressed="false" title="Show the recipe in the layout of your cookbook">Cookbook</button>
+        <button id="btn-layout-table" aria-pressed="false" title="Show the whole recipe as one table, to read or print">Recipe table</button>
+      </div>
+      <div class="control-divider"></div>
+      <div class="menu">
+        <button id="btn-menu-file" class="btn btn-secondary menu-button" aria-expanded="false" aria-controls="menu-file">
+          File
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div id="menu-file" class="menu-list hidden" role="group" aria-label="File">
+          <button id="btn-show-explorer" class="menu-item" title="Show in Folder">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h3.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+              <path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/>
+            </svg>
+            <span class="btn-label">Show in Folder</span>
+          </button>
+          <button id="btn-rename-recipe" class="menu-item" title="Rename Recipe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+            <span class="btn-label">Rename</span>
+          </button>
+          <button id="btn-edit-recipe" class="menu-item hidden" title="Change what you wrote">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v5h5M9 13h6M9 17h4"/></svg>
+            <span class="btn-label">Edit Recipe</span>
+          </button>
+          <button id="btn-set-thumbnail" class="menu-item" title="Set Thumbnail" aria-label="Set Thumbnail" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <circle cx="8.5" cy="9.5" r="1.5"/>
+              <path d="M21 15l-5-5L6 20"/>
+            </svg>
+            <span class="btn-label">Set Thumbnail</span>
+          </button>
+          <button id="btn-print-recipe" class="menu-item" title="Print this recipe, or save it as a PDF">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>
+            <span class="btn-label">Print</span>
+          </button>
+          <button id="btn-print-cookbook-page" class="menu-item hidden" title="Print this recipe as it is in your cookbook">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17V3H7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h12v4H7a2 2 0 0 1-2-2M9 7.5h6"/></svg>
+            <span class="btn-label">Print Cookbook Page</span>
+          </button>
+          <hr>
+          <button id="btn-delete-recipe" class="menu-item" title="Delete Recipe" aria-label="Delete Recipe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14H6L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+              <path d="M9 6V4h6v2"/>
+            </svg>
+            <span class="btn-label">Delete</span>
+          </button>
+        </div>
+      </div>
+      <div class="menu">
+        <button id="btn-menu-mark" class="btn btn-secondary menu-button" aria-expanded="false" aria-controls="menu-mark">
+          Mark
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div id="menu-mark" class="menu-list hidden" role="group" aria-label="Mark">
+          <button id="btn-add-note" class="menu-item" title="Highlight text, or pin a note to a spot on the page" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-9 9H5v-6zM12 6l6 6M3 22h18"/></svg>
+            <span class="btn-label">Highlight</span>
+          </button>
+          <button id="btn-add-annotation" class="menu-item" title="Add Annotation">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span class="btn-label">Add Annotation</span>
+          </button>
+          <button id="btn-menu-tags" class="menu-item" title="Choose the tags of this recipe">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82zM7 7h.01"/></svg>
+            <span class="btn-label">Tags</span>
+          </button>
+          <button id="btn-toggle-cooked" class="menu-item" title="Want to cook, cooked, photo and note" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <span class="btn-label">Cooked</span>
+          </button>
+        </div>
+      </div>
+      <div class="menu">
+        <button id="btn-menu-tools" class="btn btn-secondary menu-button" aria-expanded="false" aria-controls="menu-tools">
+          Tools
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div id="menu-tools" class="menu-list hidden" role="group" aria-label="Tools">
+          <button id="btn-toggle-converter" class="menu-item" title="Conversion Calculator">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 2.1l4 4-4 4"/>
+              <path d="M3 12.2v-2a4 4 0 0 1 4-4h14"/>
+              <path d="M7 21.9l-4-4 4-4"/>
+              <path d="M21 11.8v2a4 4 0 0 1-4 4H3"/>
+            </svg>
+            <span class="btn-label">Convert</span>
+          </button>
+          <button id="btn-toggle-altitude" class="menu-item" title="High-Altitude Adjuster">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 20h18L12 4 3 20z"/>
+              <path d="M9 20l3-7 3 7"/>
+            </svg>
+            <span class="btn-label">Altitude</span>
+          </button>
+          <button id="btn-toggle-shopping" class="menu-item" title="Shopping List">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                   stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              <span class="btn-label">Shopping list</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="source-banner" class="hidden"></div>
+    <p id="note-hint" class="hidden" role="status"></p>
+    <div id="thumb-bar" class="hidden" role="group" aria-label="Thumbnail">
+      <span>Drag over the part you want to show.</span>
+      <button id="btn-thumb-use" class="btn btn-primary hidden">Use this part</button>
+      <button id="btn-thumb-picture" class="btn btn-secondary">Choose a picture</button>
+      <button id="btn-thumb-reset" class="btn btn-secondary hidden">Use original</button>
+      <button id="btn-thumb-cancel" class="btn btn-ghost">Cancel</button>
+      <input type="file" id="thumb-file" class="hidden" accept="image/*" aria-label="Picture for the thumbnail">
+    </div>
+    <button id="next-time" class="hidden" title="Change this note"><strong>Next time:</strong> <span id="next-time-text"></span></button>
+    <div id="cooking-panel" class="hidden">
+      <div class="cooking-header">
+        <h3>Cooked</h3>
+        <button id="btn-close-cooking" aria-label="Close">✕</button>
+      </div>
+      <div class="cooking-row">
+        <button id="btn-want" class="btn btn-secondary" aria-pressed="false">Want to cook</button>
+        <button id="btn-cooked-today" class="btn btn-primary">Cooked today</button>
+        <span class="cooking-date"><input type="date" id="cooked-date" aria-label="Another date"><button id="btn-cooked-add" class="btn btn-secondary">Add date</button></span>
+      </div>
+      <div id="cooked-list" role="group" aria-label="Cooked on"></div>
+      <label for="cooking-note">Note for next time</label>
+      <textarea id="cooking-note" rows="2" placeholder="e.g. Less sugar, 5 minutes longer"></textarea>
+      <div class="cooking-row">
+        <img id="cooking-photo" class="hidden" alt="Your photo of this dish">
+        <button id="btn-photo-add" class="btn btn-secondary">Add photo</button>
+        <button id="btn-photo-remove" class="btn btn-ghost hidden">Remove photo</button>
+        <input type="file" id="cooking-photo-file" class="hidden" accept="image/*" aria-label="Photo of this dish">
+      </div>
+    </div>
+    <div id="altitude-panel" class="hidden">
+      <div class="altitude-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:var(--text-base); color:var(--color-text);">High-Altitude Adjuster</h3>
+        <button id="btn-close-altitude" style="font-size:1.1rem; color:var(--color-text-muted); cursor:pointer; background:transparent; border:none; padding:4px;">✕</button>
+      </div>
+      <div class="altitude-body">
+        <div class="altitude-selector-container" style="display:flex; gap:8px; margin-bottom:8px;">
+          <button class="btn-alt-band btn-secondary" style="flex:1; justify-content:center; text-align:center; padding:8px 4px; border-radius:var(--radius-sm); font-size:var(--text-xs); font-weight:700; line-height:1.2; display:flex; flex-direction:column; align-items:center;" data-band="3000-5000">
+            <span>3,000 – 5,000 ft</span>
+            <span style="font-size:10px; font-weight:normal;">914 – 1,524 m</span>
+            <span style="font-weight:normal; opacity:0.8; font-size:10px; margin-top:2px;">Low-high</span>
+          </button>
+          <button class="btn-alt-band btn-secondary" style="flex:1; justify-content:center; text-align:center; padding:8px 4px; border-radius:var(--radius-sm); font-size:var(--text-xs); font-weight:700; line-height:1.2; display:flex; flex-direction:column; align-items:center;" data-band="5000-6500">
+            <span>5,000 – 6,500 ft</span>
+            <span style="font-size:10px; font-weight:normal;">1,524 – 1,981 m</span>
+            <span style="font-weight:normal; opacity:0.8; font-size:10px; margin-top:2px;">Mid-high</span>
+          </button>
+          <button class="btn-alt-band btn-secondary" style="flex:1; justify-content:center; text-align:center; padding:8px 4px; border-radius:var(--radius-sm); font-size:var(--text-xs); font-weight:700; line-height:1.2; display:flex; flex-direction:column; align-items:center;" data-band="6500-8000">
+            <span>6,500 – 8,000 ft</span>
+            <span style="font-size:10px; font-weight:normal;">1,981 – 2,438 m</span>
+            <span style="font-weight:normal; opacity:0.8; font-size:10px; margin-top:2px;">High</span>
+          </button>
+        </div>
+        <div style="font-size:11px; color:var(--color-text-muted); line-height:1.3; margin-bottom:12px; text-align:left; font-style:italic;">
+          High-altitude adjustments are starting points. Conditions vary — adjust one ingredient at a time and keep notes on results.
+        </div>
+        <div id="altitude-content">
+          <div id="altitude-placeholder" style="padding:24px 12px; text-align:center; color:var(--color-text-muted); font-size:var(--text-sm);">
+            Select your altitude range above to see adjustments.
+          </div>
+        </div>
+      </div>
+      <div class="altitude-footer" style="margin-top:16px; padding-top:12px; border-top:1px solid var(--color-border); text-align:left;">
+        <div style="font-weight:700; margin-bottom:4px; font-size:var(--text-xs); color:var(--color-text);">High-Altitude Baking Guide</div>
+        <a href="https://www.kingarthurbaking.com/learn/resources/high-altitude-baking" target="_blank" style="font-size:var(--text-xs); color:var(--color-primary); text-decoration:none; display:inline-block; margin-bottom:4px;">kingarthurbaking.com/learn/resources/high-altitude-baking ↗</a>
+        <div style="font-size:10px; color:var(--color-text-faint); line-height:1.3; margin-bottom:4px;">Data sourced from King Arthur Baking's High-Altitude Baking resource.</div>
+        <div style="font-size:9px; color:var(--color-text-faint); line-height:1.2;">Additional references: Colorado State University Extension | New Mexico State University Extension</div>
+      </div>
+    </div>
+    <div id="converter-panel" class="hidden">
+      <div class="converter-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:var(--text-base); color:var(--color-text);">Conversion Calculator</h3>
+        <button id="btn-close-converter" style="font-size:1.1rem; color:var(--color-text-muted); cursor:pointer; background:transparent; border:none; padding:4px;">✕</button>
+      </div>
+      <div class="converter-body">
+        <div class="converter-row" style="display:flex; flex-direction:column; gap:4px; position:relative; text-align:left;">
+          <label for="converter-search-input" style="font-weight:600; font-size:var(--text-xs); color:var(--color-text-muted);">Ingredient</label>
+          <input type="text" id="converter-search-input" placeholder="Search ingredient..." autocomplete="off" style="width:100%; padding:8px 12px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm); box-sizing:border-box;">
+          <div id="converter-search-results" class="hidden"></div>
+        </div>
+        <div class="converter-row" style="display:flex; gap:8px; margin-top:12px; align-items:flex-end;">
+          <div class="converter-field" style="width:80px; display:flex; flex-direction:column; gap:4px; text-align:left;">
+            <label for="converter-amount-input" style="font-weight:600; font-size:var(--text-xs); color:var(--color-text-muted);">Amount</label>
+            <input type="number" id="converter-amount-input" min="0" step="0.01" placeholder="Amount" style="width:100%; padding:8px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm); box-sizing:border-box;">
+          </div>
+          <div class="converter-field" style="flex:1; display:flex; flex-direction:column; gap:4px; text-align:left;">
+            <label for="converter-unit-select" style="font-weight:600; font-size:var(--text-xs); color:var(--color-text-muted);">Unit</label>
+            <select id="converter-unit-select" style="width:100%; padding:8px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm); box-sizing:border-box; height:35px;">
+              <option value="cup">cup</option>
+              <option value="tablespoon">tablespoon</option>
+              <option value="teaspoon">teaspoon</option>
+              <option value="gram">gram</option>
+              <option value="ounce">ounce</option>
+            </select>
+          </div>
+          <button id="btn-run-conversion" class="btn btn-primary" style="height:35px; padding:0 16px; border-radius:var(--radius-sm); font-size:var(--text-sm); display:flex; align-items:center; justify-content:center;">Convert</button>
+        </div>
+        <div id="converter-results-container" class="hidden" style="margin-top:16px; padding:12px; border-radius:var(--radius-sm); background:var(--color-surface); border:1px solid var(--color-border); text-align:left;">
+          <!-- results will render here -->
+        </div>
+      </div>
+      <div class="converter-footer" style="margin-top:16px; padding-top:12px; border-top:1px solid var(--color-border); text-align:left;">
+        <div style="font-weight:700; margin-bottom:4px; font-size:var(--text-xs); color:var(--color-text); display:flex; align-items:center; gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 20v-7M12 20V4M19 20v-11"/>
+          </svg>
+          Useful Tips & Measuring Chart
+        </div>
+        <a href="https://www.kingarthurbaking.com/learn/ingredient-weight-chart" target="_blank" style="font-size:var(--text-xs); color:var(--color-primary); text-decoration:none; display:inline-block; margin-bottom:4px;">kingarthurbaking.com/learn/ingredient-weight-chart ↗</a>
+        <div style="font-size:10px; color:var(--color-text-faint); line-height:1.3;">Data sourced from King Arthur Baking's Ingredient Weight Chart.</div>
+      </div>
+    </div>
+    <div id="recipe-scale" class="hidden" role="group" aria-label="Amounts and measures">
+      <div class="book-tabs">
+        <button data-factor="0.5" aria-pressed="false">Half</button>
+        <button data-factor="1" class="active" aria-pressed="true">As written</button>
+        <button data-factor="2" aria-pressed="false">Double</button>
+        <button data-factor="3" aria-pressed="false">Triple</button>
+      </div>
+      <label><span id="scale-label">Times</span> <input type="number" id="scale-number" min="0.01" step="any"> <span id="scale-unit"></span></label>
+      <div class="book-tabs" role="group" aria-label="Measures">
+        <button data-units="us" aria-pressed="false">US</button>
+        <button data-units="metric" aria-pressed="false">Metric</button>
+      </div>
+      <p id="scale-note" role="status"></p>
+    </div>
+    <div id="viewer-body">
+      <aside id="contents-panel" class="hidden" aria-label="Contents">
+        <input type="text" id="contents-find" class="hidden" placeholder="Find in contents..." aria-label="Find in contents" autocomplete="off">
+        <p id="contents-status" role="status"></p>
+        <button id="btn-contents-make" class="btn btn-secondary hidden">Look for recipes</button>
+        <div id="contents-list"></div>
+        <div id="entry-details" class="hidden" role="group" aria-label="This recipe">
+          <strong id="entry-name"></strong>
+          <div id="entry-rating" class="star-rating"></div>
+          <div id="entry-tags"></div>
+          <input type="text" id="entry-tag-input" list="tag-names" placeholder="Add a tag" aria-label="Add a tag to this recipe" autocomplete="off">
+          <datalist id="tag-names"></datalist>
+          <textarea id="entry-note" rows="2" placeholder="Note for this recipe" aria-label="Note for this recipe"></textarea>
+          <button id="btn-entry-cookbook" class="btn btn-secondary"><span>Add to my cookbook</span></button>
+        </div>
+        <div id="contents-add-form" class="hidden">
+          <input type="text" id="contents-add-title" placeholder="Name of this page" aria-label="Name of this page" autocomplete="off">
+          <div>
+            <button id="btn-contents-save" class="btn btn-primary">Save</button>
+            <button id="btn-contents-cancel" class="btn btn-ghost">Cancel</button>
+          </div>
+        </div>
+        <button id="btn-contents-add" class="btn btn-ghost">+ Add this page</button>
+      </aside>
+      <div id="viewer-canvas-container">
+      <p id="viewer-loading" class="hidden" role="status"></p>
+      <canvas id="pdf-canvas" class="hidden"></canvas>
+      <img id="image-view" class="hidden" alt="Recipe preview">
+      <iframe id="html-view" class="hidden" sandbox="allow-same-origin"></iframe>
+      <div id="link-view" class="hidden"><p id="link-message" class="hidden" role="status"></p></div>
+      <div id="video-view" class="hidden"></div>
+      <div id="note-layer" class="hidden"></div>
+      </div>
+      <div id="layout-view" class="hidden" tabindex="0" role="region" aria-label="Cookbook layout"></div>
+      <div id="thumb-layer" class="hidden"><div id="thumb-box" class="hidden"></div></div>
+      <div id="note-editor" class="hidden" role="dialog" aria-label="Note">
+        <textarea id="note-text" rows="4" placeholder="Write a note" aria-label="Note"></textarea>
+        <div>
+          <button id="btn-note-delete" class="btn btn-ghost">Delete</button>
+          <button id="btn-note-done" class="btn btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
+    <div id="viewer-footer">
+      <button id="btn-add-bookmark" class="btn btn-secondary" title="Add Bookmark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span class="btn-label">Add Bookmark</span>
+      </button>
+      <div id="pdf-controls" class="hidden" role="group" aria-label="Pages">
+        <button id="btn-prev-page" title="Previous page (left arrow key)" aria-label="Previous page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <label><span class="btn-label">Page</span> <input type="number" id="page-num-input" aria-label="Page" min="1" value="1"> of <span id="page-count">1</span></label>
+        <button id="btn-next-page" title="Next page (right arrow key)" aria-label="Next page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div id="viewer-main-actions">
+        <button id="btn-start-cooking" class="btn btn-secondary" title="Large steps, servings and timers. The screen stays on.">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 12h2M20 12h2M9 3v3M15 3v3"/></svg>
+          <span class="btn-label">Start cooking</span>
+        </button>
+        <button id="btn-add-to-cookbook" class="btn btn-secondary" title="Add this recipe to my cookbook">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17V3H7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h12v4H7a2 2 0 0 1-2-2M9 7.5h6"/></svg>
+          <span class="btn-label">Cookbook</span>
+        </button>
+      </div>
+    </div>
+    <div id="bookmarks-section">
+      <div id="add-bookmark-form" class="hidden">
+        <input type="text" id="bookmark-label-input" placeholder="e.g. Best pie crust">
+        <button id="btn-save-bookmark" class="btn btn-primary">Save</button>
+        <button id="btn-cancel-bookmark" class="btn btn-ghost">Cancel</button>
+      </div>
+      <div id="viewer-bookmarks-list"></div>
+    </div>
+  </div>
+
+  <!-- ANNOTATIONS PANEL (slides in to the left of viewer panel) -->
+  <div id="annotations-panel">
+    <div class="settings-header">
+      <h2 id="annotations-panel-title">Page 1 Annotation</h2>
+      <button id="btn-close-annotations" style="font-size: 1.2rem; color: var(--color-text-muted); padding: 4px 8px; border-radius: var(--radius-sm); border: none; background: transparent; cursor: pointer;">✕</button>
+    </div>
+    <div class="settings-body" style="display:flex; flex-direction:column; gap:12px; height: calc(100% - 60px); box-sizing: border-box;">
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <label for="annotation-text-input" style="font-weight:600; font-size:var(--text-sm); color:var(--color-text);">Notes / Changes:</label>
+        <textarea id="annotation-text-input" placeholder="Type your annotations here... e.g., Use 2 cups of sugar instead of 1." style="flex:1; width:100%; padding:10px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface); color:var(--color-text); font-family:inherit; font-size:var(--text-sm); resize:none; outline:none; box-sizing:border-box;"></textarea>
+      </div>
+      <div id="page-notes" class="hidden">
+        <h3>Highlights and notes</h3>
+        <div id="page-notes-list"></div>
+      </div>
+      <div id="annotation-bookmark-action-container" class="hidden" style="margin-top:auto; padding-top:12px; border-top:1px solid var(--color-border);">
+        <button id="btn-add-annotation-bookmark" class="btn btn-primary" style="width:100%; justify-content:center;">🔖 Bookmark this Page</button>
+        <div id="annotation-bookmark-form" class="hidden" style="display:flex; gap:8px; margin-top:8px;">
+          <input type="text" id="annotation-bookmark-label" placeholder="Bookmark Title..." style="flex:1; padding:6px 10px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm);">
+          <button id="btn-save-annotation-bookmark" class="btn btn-primary" style="padding: 6px 12px;">Save</button>
+          <button id="btn-cancel-annotation-bookmark" class="btn btn-ghost" style="padding: 6px 12px;">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAG MANAGER PANEL -->
+  <div id="tag-manager-panel" role="dialog" aria-labelledby="tag-manager-title">
+    <div class="settings-header">
+      <h2 id="tag-manager-title">Tag Manager</h2>
+      <button id="btn-close-tag-manager" title="Close" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-group">
+        <h3>Suggested tags</h3>
+        <p class="companion-description">KitchenKeeper can suggest tags from the names of your recipes. You choose what gets added.</p>
+        <button id="btn-open-tag-review" class="btn btn-secondary">Suggest tags for my library</button>
+      </div>
+      <div class="settings-group">
+        <h3>Your tags</h3>
+        <div class="tag-add-row">
+          <div class="tag-swatch-wrapper"><input type="color" id="new-tag-color" value="#0f766e" class="tag-color-input" title="Color of the new tag" aria-label="Color of the new tag"></div>
+          <input type="text" id="new-tag-input" placeholder="Add a tag" aria-label="Add a tag" autocomplete="off">
+          <button id="btn-create-tag" class="btn btn-secondary">Add</button>
+        </div>
+        <p id="tag-error" role="status"></p>
+        <div id="tag-status" class="hidden" role="status"><span id="tag-status-text"></span><button id="btn-tag-undo" class="btn btn-secondary">Undo</button></div>
+        <button id="btn-merge-tags" class="btn btn-secondary">Merge tags</button>
+        <div id="tag-manager-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHOPPING LIST PANEL -->
+    <div id="shopping-list-panel">
+      <div class="shop-panel-header">
+          <div class="shop-panel-title">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none"
+                   stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              <span>Shopping List</span>
+          </div>
+          <div style="display:flex; gap: 12px; align-items:center;">
+              <button id="btn-shop-clear-all" title="Clear all items" style="background:none; border:none; color:var(--color-text-muted); cursor:pointer; display:flex; align-items:center; padding:0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+              </button>
+              <button id="btn-close-shopping" aria-label="Close shopping list"></button>
+          </div>
+      </div>
+
+      <div class="shop-panel-body">
+          <div id="shop-scope" class="shop-filter-row" role="group" aria-label="Which list">
+              <button class="shop-tab" data-scope="one">This recipe</button>
+              <button class="shop-tab" data-scope="all">All recipes</button>
+          </div>
+          <div class="shop-add-row">
+              <input type="text" id="shop-item-input"
+                     placeholder="Add ingredient..." autocomplete="off"/>
+              <button class="btn btn-primary shop-add-btn" id="btn-shop-add">Add</button>
+          </div>
+          <button id="btn-shop-load" class="btn btn-secondary">Load ingredients from recipe</button>
+          <div id="shop-found" class="hidden">
+              <p id="shop-found-title" role="status"></p>
+              <div id="shop-found-list"></div>
+              <div class="shop-found-actions">
+                  <button id="btn-found-add" class="btn btn-primary">Add to list</button>
+                  <button id="btn-found-cancel" class="btn btn-ghost">Cancel</button>
+              </div>
+          </div>
+
+          <div id="shop-group" class="shop-filter-row hidden" role="group" aria-label="Sort the list">
+              <button class="shop-tab" data-group="recipe">By recipe</button>
+              <button class="shop-tab" data-group="sum">By ingredient</button>
+          </div>
+          <div id="shop-filter" class="shop-filter-row">
+              <button class="shop-filter-btn active" data-filter="all">All</button>
+              <button class="shop-filter-btn" data-filter="checked">Checked</button>
+          </div>
+
+          <div id="shop-items-list"></div>
+
+          <div id="shop-empty-state" class="shop-empty">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none"
+                   stroke="currentColor" stroke-width="1.5"
+                   stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:8px; opacity:0.6;">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              <span id="shop-empty-text">Your list is empty.<br>Add ingredients as you read.</span>
+          </div>
+      </div>
+      
+      <div class="shop-panel-footer">
+          <button class="shop-action-btn" id="btn-shop-copy" title="Copy list">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copy List
+          </button>
+          <button class="shop-action-btn" id="btn-shop-export" title="Export as .txt">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Export .txt
+          </button>
+          <button class="shop-action-btn" id="btn-shop-email" title="Send via Email">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              Send via Email
+          </button>
+      </div>
+  </div>
+
+  <!-- ADD URL PANEL (slides in from right) -->
+  <div id="add-url-panel">
+    <div class="settings-header">
+      <h2>Add from URL</h2>
+      <button id="btn-close-add-url" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body">
+      <div id="add-url-start">
+        <label for="recipe-url-input">Web address</label>
+        <input type="url" id="recipe-url-input" placeholder="Paste it here" autocomplete="off">
+        <button id="btn-read-url" class="btn btn-primary">Continue</button>
+        <button id="btn-url-as-link" class="btn btn-secondary">Save as link</button>
+        <p id="add-url-help">You can check the name and the folder before it is saved. Instagram and YouTube: the recipe is taken from the description, or from the page it links to. A link only opens the live page and needs the internet.</p>
+      </div>
+      <button id="btn-url-back" class="btn btn-ghost hidden">‹ Other address</button>
+      <div id="add-url-status" class="status-message hidden" role="status"></div>
+      <div id="add-url-review" class="hidden">
+        <div id="add-url-post">
+          <img id="add-url-picture" alt="">
+          <p id="add-url-by"></p>
+        </div>
+        <div id="add-url-page" class="hidden">
+          <p id="add-url-page-text"></p>
+          <button id="btn-read-linked" class="btn btn-secondary">Use the recipe from there</button>
+        </div>
+        <label for="recipe-title-input">Name</label>
+        <input type="text" id="recipe-title-input" autocomplete="off">
+        <div id="add-url-recipe">
+          <label for="recipe-ingredients-input">Ingredients</label>
+          <textarea id="recipe-ingredients-input" spellcheck="false"></textarea>
+          <label for="recipe-steps-input">Instructions</label>
+          <textarea id="recipe-steps-input" spellcheck="false"></textarea>
+          <p class="add-url-hint">One per line. A line that ends with a colon is a heading, such as "Frosting:".</p>
+          <details id="add-url-original">
+            <summary>Original description</summary>
+            <textarea id="recipe-post-text" aria-label="Original description" spellcheck="false"></textarea>
+            <button id="btn-find-recipe" class="btn btn-secondary">Find the recipe in this text</button>
+          </details>
+        </div>
+        <label for="recipe-folder-select">Folder</label>
+        <select id="recipe-folder-select">
+          <option value="">Library location</option>
+        </select>
+        <p id="add-url-target"></p>
+        <button id="btn-save-url-recipe" class="btn btn-primary">Save</button>
+        <button id="btn-save-url-link" class="btn btn-secondary">Save as link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS: a window with a menu on the left -->
+  <dialog id="settings-window" aria-labelledby="settings-title">
+    <nav aria-label="Settings">
+      <h2 id="settings-title">Settings</h2>
+      <button data-page="set-appearance" aria-current="page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Appearance</span></button>
+      <button data-page="set-recipes"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span>Recipes</span></button>
+      <button data-page="set-library"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span>Library</span></button>
+      <button data-page="set-data"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg><span>Backup and data</span></button>
+    </nav>
+    <div id="settings-pages">
+      <section id="set-appearance"><h3>Appearance</h3>
+        <div class="set-row"><div><label for="theme-select-settings">Theme</label><p>The colors of KitchenKeeper.</p></div><select id="theme-select-settings" class="theme-select-control"><option value="light">Cream Teal</option><option value="dark">Graphite Amber</option><option value="solarized">Solarized</option></select></div>
+        <div class="set-row"><div><label for="setting-thumbnails">Pictures on the cards</label><p>Shows a small picture of each recipe.</p></div><input type="checkbox" role="switch" class="set-switch" id="setting-thumbnails" checked></div>
+        <div class="set-row"><div><label for="setting-compact-grid">Compact grid</label><p>Fits more recipes on the screen.</p></div><input type="checkbox" role="switch" class="set-switch" id="setting-compact-grid"></div>
+        <div class="set-row"><div><label for="setting-show-ext">File extensions</label><p>Shows endings such as .pdf behind the names.</p></div><input type="checkbox" role="switch" class="set-switch" id="setting-show-ext"></div>
+      </section>
+      <section id="set-recipes" class="hidden"><h3>Recipes</h3>
+        <div class="set-row"><div><label for="setting-annotations">Show the notes panel</label><p>Opens next to a recipe.</p></div><select id="setting-annotations"><option value="only-annotated">When there are notes</option><option value="always">Always</option><option value="manual">Only when I click</option></select></div>
+        <div class="set-row"><div><label for="setting-default-folder">Folder for web recipes</label><p>Where "Add from URL" saves recipes.</p></div><select id="setting-default-folder"><option value="">Library location</option></select></div>
+        <div class="set-row"><div><strong>Browser Companion</strong><p>Optional extension for recipes behind a login. It saves the page you have open in your browser.</p></div><button id="btn-install-native" class="btn btn-secondary">Set Up Browser Companion</button></div>
+        <p class="set-note">Links to third-party websites are provided as helpful suggestions only. KitchenKeeper is not affiliated with, endorsed by, or sponsored by any linked website. These resources are shared for informational convenience and do not constitute an endorsement of any product, service, or content.</p>
+      </section>
+      <section id="set-library" class="hidden"><h3>Library</h3>
+        <div class="set-row"><div><strong>Scan for new files</strong><p>Looks for recipes you added to your folder.</p></div><button id="btn-scan-new" class="btn btn-secondary">Scan</button></div>
+        <div class="set-row"><div><strong>Make all pictures again</strong><p>Useful if cards show a wrong picture. This can take a while.</p></div><button id="btn-reindex-all" class="btn btn-secondary">Start</button></div>
+        <div class="set-row"><div><strong>Saved card pictures</strong><p>Clears them. They are made again when needed.</p></div><button id="btn-clear-cache" class="btn btn-secondary">Clear</button></div>
+        <div class="set-row"><div><strong>Website data</strong><p>Cookies and sign-ins of pages opened from links. Your recipes and links stay.</p></div><button id="btn-clear-websites" class="btn btn-secondary">Clear</button></div>
+        <div id="hidden-group" class="hidden"><h4>Hidden recipes and folders</h4><div id="hidden-list"></div></div>
+      </section>
+      <section id="set-data" class="hidden"><h3>Backup and data</h3>
+        <div class="set-row"><div><strong>Automatic backups</strong><p>Made daily, with your tags, stars, notes and settings. Your recipe files are not included.</p></div><button id="btn-open-backups" class="btn btn-secondary">Open folder</button></div>
+        <div class="set-row"><div><strong>Backup folder</strong><p id="backup-folder"></p></div><div class="set-buttons"><button id="btn-backup-folder-default" class="btn btn-secondary hidden">Use default</button><button id="btn-backup-folder-change" class="btn btn-secondary">Change</button></div></div>
+        <p id="backup-folder-status" class="set-status" role="status"></p>
+        <div class="set-row"><div><strong>Export a full backup</strong><p>Saves all your details in one file.</p></div><button id="btn-export-data" class="btn btn-secondary">Export</button></div>
+        <div class="set-row"><div><strong>Import a backup</strong><p>Replaces your current details. They are saved as a backup first.</p></div><button id="btn-import-data" class="btn btn-secondary">Import</button></div>
+        <div class="set-row"><div><strong>Clear all data</strong><p>Deletes tags, stars, notes and other details. Your recipe files and cookbooks stay.</p></div><button id="btn-clear-data" class="btn btn-secondary btn-danger-text">Clear all data</button></div>
+        <input type="file" id="import-data-input" accept=".json" class="hidden">
+        <p id="import-status" role="status"></p>
+      </section>
+    </div>
+    <button id="btn-close-settings" class="btn-icon" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </dialog>
+
+    <!-- ABOUT PANEL (slides in from right) -->
+  <div id="about-panel">
+    <div class="settings-header">
+      <h2>About KitchenKeeper</h2>
+      <button id="btn-close-about">✕</button>
+    </div>
+    <div class="settings-body" style="padding: 32px 24px; text-align: center; display: flex; flex-direction: column;">
+      <div style="margin-bottom: 24px;">
+        <img src="icons/icon128.png" width="80" height="80" alt="KitchenKeeper Logo" style="filter: drop-shadow(0 4px 12px rgba(0,0,0,0.1));">
+        <h2 style="margin-top: 16px; margin-bottom: 4px; color: var(--color-primary); font-size: 1.5em; font-weight: 700;">KitchenKeeper</h2>
+        <div style="color: var(--color-text-muted); font-size: 0.9em; font-weight: 500;">the local Recipe Organizer</div>
+      </div>
+      
+      <p style="color: var(--color-text); line-height: 1.5; margin-bottom: 32px; font-size: var(--text-base);">
+        A modern local recipe organization tool for home cooks and bakers. KitchenKeeper helps you keep your library tidy, searchable, and easier to manage with tags, favorites, shopping lists, and clean recipe organization.
+      </p>
+
+      <div style="text-align: left; background: var(--color-surface-offset); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 20px; margin-bottom: 32px;">
+        <h3 style="margin-top: 0; margin-bottom: 12px; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted);">What KitchenKeeper Helps With</h3>
+        <ul style="margin: 0; padding-left: 20px; color: var(--color-text); line-height: 1.6; font-size: var(--text-sm);">
+          <li>Organize your recipe library locally</li>
+          <li>Convert measurements and adjust for altitude</li>
+          <li>Build shopping lists as you read</li>
+          <li>Tag and categorize your collection</li>
+          <li>Mark favorites for quick access</li>
+        </ul>
+      </div>
+
+      <div style="color: var(--color-text-muted); font-size: var(--text-xs); line-height: 1.5; margin-top: auto; padding-top: 24px;">
+        <div><strong>Version <span id="about-version">1.43.0</span></strong></div>
+        <div style="margin-top: 4px;">Built for local, private recipe management</div>
+        <div>Your recipes stay on your computer</div>
+        <div>© 2026 Marcel Gaida</div>
+        <div>License: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color: var(--color-primary); text-decoration: none;">CC BY-NC 4.0</a></div>
+        <div style="margin-top: 16px;">
+          If you appreciate my work, you can <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" style="color: var(--color-primary); text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;">
+            buy me a coffee
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+              <path d="M20.216 1.879H4.155A2.012 2.012 0 0 0 2.14 3.896v11.53c0 3.393 2.766 6.16 6.159 6.16h5.816c3.392 0 6.158-2.767 6.158-6.16v-1.74a4.57 4.57 0 0 0 1.63-2.923 4.675 4.675 0 0 0 .19-1.328V5.378a3.504 3.504 0 0 0-3.5-3.5h.001A.978.978 0 0 0 20.216 1.88zM20.556 9.435c-.015.688-.238 1.347-.648 1.914a2.91 2.91 0 0 1-1.294 1.05v-6.95h.004a1.867 1.867 0 0 1 1.868 1.867v2.119zm-7.665 4.385c-1.34 1.34-3.518 1.34-4.858 0-.642-.642-.996-1.496-.996-2.404s.354-1.762.996-2.404c1.34-1.34 3.518-1.34 4.858 0 .642.642.996 1.496.996 2.404s-.354 1.762-.996 2.404z"></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Folder Modal -->
+  <div id="modal-new-folder" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h3>Create New Folder</h3>
+      <input type="text" id="new-folder-input" class="modal-input" placeholder="Folder name">
+      <div class="modal-actions">
+        <button id="btn-cancel-new-folder" class="btn btn-ghost">Cancel</button>
+        <button id="btn-confirm-new-folder" class="btn btn-primary">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div id="modal-rename" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h3 id="rename-title">Rename Recipe</h3>
+      <input type="text" id="rename-input" class="modal-input" placeholder="New filename">
+      <div class="modal-actions">
+        <button id="btn-cancel-rename" class="btn btn-ghost">Cancel</button>
+        <button id="btn-confirm-rename" class="btn btn-primary">Rename</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div id="modal-delete" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal-content">
+      <h3 id="delete-title">Delete recipe</h3>
+      <p>How would you like to remove <strong id="delete-name"></strong>?</p>
+      <p class="modal-note">A removed recipe can be shown again in Settings. A deleted file goes to the <span id="trash-name">Recycle Bin</span>.</p>
+      <div class="modal-actions">
+        <button id="btn-delete-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="btn-delete-hide" class="btn btn-secondary">Remove from KitchenKeeper</button>
+        <button id="btn-delete-file" class="btn btn-secondary btn-danger-text">Delete the file</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Surprise Me Modal -->
+  <div id="modal-surprise" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="surprise-name">
+    <div class="modal-content">
+      <div id="surprise-frame"><img id="surprise-picture" alt=""></div>
+      <h3 id="surprise-name"></h3>
+      <p id="surprise-info" class="modal-note"></p>
+      <div class="modal-actions">
+        <button id="btn-surprise-close" class="btn btn-ghost">Close</button>
+        <button id="btn-surprise-want" class="btn btn-secondary" aria-pressed="false">Want to cook</button>
+        <button id="btn-surprise-again" class="btn btn-secondary">Another</button>
+        <button id="btn-surprise-open" class="btn btn-primary">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cook With Modal -->
+  <div id="modal-pantry" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pantry-title">
+    <div class="modal-content">
+      <h3 id="pantry-title">What can I cook with...</h3>
+      <input id="pantry-input" class="modal-input" type="text" placeholder="eggs, butter, lemon" aria-label="Ingredients you have" aria-describedby="pantry-info" autocomplete="off">
+      <p id="pantry-info" class="modal-note" aria-live="polite"></p>
+      <div id="pantry-list"></div>
+      <div class="modal-actions">
+        <button id="btn-pantry-close" class="btn btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suggested Tags Modal -->
+  <div id="modal-tag-review" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tag-review-title">
+    <div class="modal-content" style="width: 520px; max-width: 90vw;">
+      <h3 id="tag-review-title">Suggested tags</h3>
+      <p id="tag-review-info" class="modal-note" role="status"></p>
+      <div id="tag-review-list"></div>
+      <div class="modal-actions">
+        <button id="btn-tag-review-undo" class="btn btn-ghost hidden">Undo</button>
+        <button id="btn-tag-review-close" class="btn btn-ghost">Close</button>
+        <button id="btn-tag-review-apply" class="btn btn-primary">Add tags</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reconnect Modal -->
+  <div id="modal-reconnect" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reconnect-title">
+    <div class="modal-content" style="width: 520px; max-width: 90vw;">
+      <h3 id="reconnect-title">Reconnect recipes</h3>
+      <p id="reconnect-info" class="companion-description" role="status"></p>
+      <div id="reconnect-list"></div>
+      <div class="modal-actions">
+        <button id="btn-reconnect-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="btn-reconnect-apply" class="btn btn-primary">Reconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Merge Tags Modal -->
+  <div id="modal-merge" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="merge-title" style="z-index: 2000;">
+    <div class="modal-content">
+      <h3 id="merge-title">Merge tags</h3>
+      <label class="merge-field">Merge this tag <select id="merge-from"></select></label>
+      <label class="merge-field">into this tag <select id="merge-into"></select></label>
+      <p id="merge-info" class="modal-note" role="status"></p>
+      <div class="modal-actions">
+        <button id="btn-merge-cancel" class="btn btn-ghost">Cancel</button>
+        <button id="btn-merge-confirm" class="btn btn-primary">Merge</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Tag Modal -->
+  <div id="modal-bulk-tags" class="modal-overlay hidden" style="z-index: 2000;">
+    <div class="modal-content" style="max-width: 400px;">
+      <h3 id="bulk-tag-modal-title" style="margin-bottom: 16px;">Apply Tags</h3>
+      <div id="bulk-tag-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; max-height: 250px; overflow-y: auto;"></div>
+      <div class="modal-actions" style="justify-content: flex-end; margin-top: 24px;">
+        <button id="btn-cancel-bulk-tags" class="btn btn-ghost">Cancel</button>
+        <button id="btn-confirm-bulk-tags" class="btn btn-primary">Apply</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Bulk Move Modal -->
+    <div id="modal-bulk-move" class="modal-overlay hidden" style="z-index: 2000;">
+      <div class="modal-content" style="max-width: 400px;">
+        <h3 id="bulk-move-modal-title" style="margin-bottom: 16px;">Move Recipes</h3>
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-size: var(--text-sm); font-weight: 500;">Select Destination Folder</label>
+          <select id="bulk-move-folder-select" style="width: 100%; padding: 8px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text);"></select>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-cancel-bulk-move" class="btn btn-ghost">Cancel</button>
+          <button id="btn-confirm-bulk-move" class="btn btn-primary">Move</button>
+        </div>
+      </div>
+    </div>
+
+  <!-- Icon Picker Modal -->
+  <div id="modal-icon-picker" class="modal-overlay hidden" style="z-index: 2000;">
+    <div class="modal-content" style="max-width: 500px; width: 100%;">
+      <h3 style="margin-bottom: 16px;">Choose Folder Icon</h3>
+      <div id="icon-picker-grid" class="icon-picker-grid"></div>
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button id="btn-cancel-icon-picker" class="btn btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Companion Install Modal -->
+  <div id="companion-install-modal" class="modal-overlay hidden">
+    <div class="modal-content" style="width: 520px; max-height: calc(100% - 32px); overflow-y: auto;">
+      <div class="modal-header">
+        <h3>Set Up Browser Companion</h3>
+        <button id="btn-close-companion-modal" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 16px;">
+        <p style="margin-bottom: 12px; font-size: var(--text-sm);">The extension is ready. Click an address to copy it.</p>
+        <h4 style="margin-bottom: 4px; font-size: var(--text-sm);">Chrome, Edge or Comet</h4>
+        <ol style="margin-left: 20px; font-size: var(--text-sm); line-height: 1.6; margin-bottom: 12px; color: var(--color-text);">
+          <li>Go to <a href="#" class="copy-address" title="Click to copy the address" style="color: var(--color-primary); text-decoration: underline;">chrome://extensions</a>. In Edge, go to <a href="#" class="copy-address" title="Click to copy the address" style="color: var(--color-primary); text-decoration: underline;">edge://extensions</a>.</li>
+          <li>Turn on <strong>Developer mode</strong>.</li>
+          <li>Click <strong>Load unpacked</strong> and select the folder <strong>extension</strong>.</li>
+          <li>Click the KitchenKeeper button of the browser and choose your main recipe folder. Recipes are saved in its <strong>Online</strong> folder.</li>
+        </ol>
+        <h4 style="margin-bottom: 4px; font-size: var(--text-sm);">Firefox</h4>
+        <ol style="margin-left: 20px; font-size: var(--text-sm); line-height: 1.6; margin-bottom: 12px; color: var(--color-text);">
+          <li>Go to <a href="#" class="copy-address" title="Click to copy the address" style="color: var(--color-primary); text-decoration: underline;">about:debugging#/runtime/this-firefox</a>.</li>
+          <li>Click <strong>Load Temporary Add-on</strong>, open the folder <strong>firefox</strong> and select <strong>manifest.json</strong>.</li>
+        </ol>
+        <p style="margin-bottom: 12px; font-size: var(--text-sm); color: var(--color-text-muted);">Firefox removes the extension when it closes, so repeat this after a restart. Recipes from Firefox appear when you switch back to KitchenKeeper.</p>
+        <p style="margin-bottom: 24px; font-size: var(--text-sm); color: var(--color-text-muted);">After an update of KitchenKeeper, click <strong>Set Up Browser Companion</strong> again, then the reload arrow of the extension in your browser.</p>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-open-ext-folder" class="btn btn-secondary" style="flex: 1; justify-content: center;">Open Companion Folder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COOKING -->
+  <div id="print-pages" aria-hidden="true"></div>
+  <section id="print-view" class="hidden" aria-label="Print">
+    <header>
+      <h2>Print recipe</h2>
+      <div id="print-options">
+        <label><span id="print-servings-label">Servings</span> <input type="number" id="print-servings" min="0.25" step="any"></label>
+        <label><input type="checkbox" id="print-with-picture" checked> Picture</label>
+        <label><input type="checkbox" id="print-with-note" checked> Note</label>
+        <button id="btn-print-pdf" class="btn btn-secondary">Save as PDF</button>
+        <button id="btn-print" class="btn btn-primary">Print</button>
+      </div>
+      <button id="btn-print-close" class="btn btn-secondary">Back to recipe</button>
+    </header>
+    <p id="print-message" class="hidden" role="status"></p>
+    <div id="print-area">
+      <article id="print-sheet">
+        <div class="print-top">
+          <div>
+            <h1 id="print-title"></h1>
+            <p id="print-info"></p>
+          </div>
+          <img id="print-picture" alt="">
+        </div>
+        <section><h2>Ingredients</h2><ul id="print-ingredients"></ul></section>
+        <section><h2>Steps</h2><ol id="print-steps"></ol></section>
+        <p id="print-hint"></p>
+        <section id="print-note-box"><h2>Note</h2><p id="print-note"></p></section>
+      </article>
+    </div>
+  </section>
+
+  <section id="cook-view" class="hidden" aria-label="Cooking">
+    <header>
+      <h2 id="cook-title"></h2>
+      <div id="cook-scale" role="group" aria-label="Servings">
+        <button class="btn btn-secondary" data-factor="0.5">Half</button>
+        <button class="btn btn-secondary" data-factor="1">Original</button>
+        <button class="btn btn-secondary" data-factor="2">Double</button>
+        <button class="btn btn-secondary" data-factor="3">Triple</button>
+        <label><span id="cook-servings-label">Servings</span> <input type="number" id="cook-servings" min="0.25" step="any"></label>
+      </div>
+      <button id="btn-cook-timer" class="btn btn-secondary">New timer</button>
+      <button id="btn-close-cook" class="btn btn-secondary">Back to recipe</button>
+    </header>
+    <p id="cook-message" class="hidden" role="status"></p>
+    <div id="cook-body">
+      <aside class="cook-side">
+        <div class="cook-side-head"><h3>Ingredients</h3><button id="btn-cook-grams" class="btn btn-secondary" title="Show the weight of cups and spoons" aria-pressed="false">Grams</button></div>
+        <div id="cook-ingredients"></div>
+        <p id="cook-note"></p>
+        <button id="btn-cook-list" class="btn btn-secondary" title="Adds what isn’t ticked">Add to shopping list</button>
+      </aside>
+      <ol id="cook-steps"></ol>
+    </div>
+    <footer id="cook-bar">
+      <button id="btn-step-back" class="btn btn-secondary">Back</button>
+      <span id="cook-count" role="status"></span>
+      <button id="btn-step-next" class="btn btn-primary">Next step</button>
+    </footer>
+  </section>
+
+  <div id="timers" class="hidden" role="group" aria-label="Timers">
+    <div id="timer-list"></div>
+    <form id="timer-form" class="hidden">
+      <label><input type="number" id="timer-minutes" value="10" min="0.1" max="1440" step="any" required> minutes</label>
+      <input type="text" id="timer-label" placeholder="What for?" aria-label="What for?" autocomplete="off">
+      <button class="btn btn-primary">Start</button>
+      <button type="button" id="btn-timer-cancel" class="btn btn-ghost">Cancel</button>
+    </form>
+  </div>
+
+  <!-- PERSONAL COOKBOOK -->
+  <section id="cookbook-view" class="hidden" aria-label="My cookbooks">
+    <header>
+      <button id="btn-cookbook-back" class="btn btn-secondary hidden">Back to cookbook</button>
+      <div id="cookbook-tools">
+        <label>Title <input type="text" id="cookbook-title" maxlength="120" autocomplete="off"></label>
+        <label>Collection by <input type="text" id="cookbook-author" maxlength="80" placeholder="Your name" autocomplete="off"></label>
+        <button id="btn-cookbook-preview" class="btn btn-secondary">Preview</button>
+        <button id="btn-cookbook-export" class="btn btn-secondary" title="As a PDF or an EPUB">Export</button>
+      </div>
+      <div id="preview-units" class="book-tabs hidden" role="group" aria-label="Measures in the whole cookbook"><button data-book-units="">As written</button><button data-book-units="us">With US</button><button data-book-units="metric">With metric</button></div>
+      <div id="preview-size" class="book-tabs hidden" role="group" aria-label="Page size"><button data-book-size="" title="8.5 × 11 inches">US Letter</button><button data-book-size="a4" title="21 × 29.7 cm">A4</button><button data-book-size="6x9" title="6 × 9 inches, a common size for printed books">6 × 9 in</button></div>
+      <button id="btn-cookbook-margins" class="btn btn-secondary" title="Show or hide the thin line around the pages" aria-pressed="true">Printing margins</button>
+      <button id="btn-cookbook-save" class="btn btn-primary">Save draft</button>
+      <button id="btn-cookbook-recipe" class="btn btn-secondary hidden" title="Save the draft and go back to the open recipe">Save and close</button>
+      <button id="btn-cookbook-close" class="btn btn-secondary">Close</button>
+      <button id="btn-cookbook-help" class="btn btn-secondary" title="How your cookbook works" aria-label="How your cookbook works">?</button>
+    </header>
+    <p id="cookbook-status" role="status"></p>
+
+    <div id="cookbook-list">
+      <nav aria-label="Sections and cookbooks">
+        <div class="book-tabs" role="group" aria-label="Show">
+          <button id="btn-nav-sections">Sections</button>
+          <button id="btn-nav-books">Cookbooks</button>
+        </div>
+        <div id="nav-sections">
+          <div id="cookbook-sections"></div>
+          <p id="nav-drop-hint">Drop it on a section</p>
+          <button id="btn-section-new" class="btn btn-ghost">+ New section</button>
+          <h3>Extra pages</h3>
+          <div id="cookbook-extras"></div>
+        </div>
+        <div id="nav-books" class="hidden">
+          <div id="cookbook-shelf"></div>
+          <button id="btn-book-new" class="btn btn-ghost">+ New cookbook</button>
+        </div>
+      </nav>
+      <div id="cookbook-main">
+        <div id="cookbook-bar">
+          <h2 id="cookbook-shown"></h2>
+          <div id="cookbook-sort" class="book-tabs hidden" role="group" aria-label="Order">
+            <button id="btn-book-sort-name">A to Z</button>
+            <button id="btn-book-sort-own" title="Drag the recipes into your order">My order</button>
+          </div>
+        </div>
+        <div id="cookbook-actions">
+          <label><input type="checkbox" id="cookbook-check-all"> <span id="cookbook-count"></span></label>
+          <select id="cookbook-assign" aria-label="Move the selected recipes to a section"></select>
+          <button id="btn-cookbook-remove" class="btn btn-secondary">Remove</button>
+          <span id="cookbook-hint">Choose the section next to a recipe, or drag the recipe onto a section on the left. Tick several to move them together.</span>
+        </div>
+        <div id="cookbook-recipes"></div>
+      </div>
+      <div id="cookbook-dedication" class="book-extra hidden">
+        <div class="book-extra-edit">
+          <h2>Dedication</h2>
+          <label for="dedication-text">It gets its own page after the cover. Start a line with a dash to set it as a name.</label>
+          <textarea id="dedication-text" rows="9" maxlength="1500" placeholder="For my grandmother, who never measured anything.&#10;&#10;- With love"></textarea>
+        </div>
+        <div id="dedication-page" class="book-pages"></div>
+      </div>
+      <div id="cookbook-tables" class="book-extra hidden">
+        <div class="book-extra-edit">
+          <h2>Recipe tables</h2>
+          <label class="book-check"><input type="checkbox" id="tables-on"> Add recipe tables to this cookbook</label>
+          <p>A recipe table shows the ingredients and the steps together. It gets its own page after the recipe.</p>
+          <div id="tables-edit">
+            <p class="book-warning"><strong>Please double check every table.</strong> They are made automatically and can be wrong. Open a table, compare it with the recipe, and click a box to correct it. Wide tables can be hard to read on a small e-reader.</p>
+            <label class="book-check tables-all"><input type="checkbox" id="tables-all"> All recipes</label>
+            <div id="tables-list"></div>
+          </div>
+        </div>
+      </div>
+      <div id="cookbook-index" class="book-extra hidden">
+        <div class="book-extra-edit">
+          <h2>Index</h2>
+          <label class="book-check"><input type="checkbox" id="index-on"> Add an index at the end of the book</label>
+          <div id="index-edit">
+            <p>These words come from the names and ingredients of your recipes. Click a word to leave it out. To add words from a recipe, open it, click “Mark for index”, then click the words. Upper and lower case do not matter.</p>
+            <div class="index-add"><input type="text" id="index-new" maxlength="60" placeholder="Add a word" aria-label="Add a word" autocomplete="off"><button id="btn-index-add" class="btn btn-secondary">Add</button></div>
+            <div id="index-words" class="index-list"></div>
+            <h3 id="index-out-title">Left out</h3>
+            <div id="index-out" class="index-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cookbook-editor" class="hidden">
+      <div class="draft-half">
+        <div class="draft-bar">
+          <div class="book-tabs" role="group" aria-label="Original">
+            <button id="btn-draft-text">Text</button>
+            <button id="btn-draft-page">Page</button>
+          </div>
+          <span id="draft-from"></span>
+          <button id="btn-draft-more" class="btn btn-secondary hidden" title="When the recipe goes on">Add next page</button>
+          <button id="btn-draft-again" class="btn btn-secondary">Start over</button>
+        </div>
+        <div id="draft-text">
+          <div id="draft-labels" role="group" aria-label="Use the marked lines as"><button class="btn btn-secondary" data-part="title">Name</button><button class="btn btn-secondary" data-part="yield">Yield</button><button class="btn btn-secondary" data-part="intro">Introduction</button><button class="btn btn-secondary" data-part="ingredients">Ingredients</button><button class="btn btn-secondary" data-part="steps">Instructions</button><button class="btn btn-secondary" data-part="note">Note</button><button class="btn btn-secondary" data-part="prep">Prep time</button><button class="btn btn-secondary" data-part="cook">Cook time</button><button class="btn btn-secondary" data-part="total">Total time</button><button class="btn btn-secondary" data-part="author">Author</button><button class="btn btn-secondary" data-part="site">Source</button><button class="btn btn-secondary" data-part="">Leave out</button><button id="btn-draft-index" class="btn btn-secondary" title="Choose the words that lead to this recipe in the index" aria-pressed="false">Mark for index</button></div>
+          <div id="draft-index-bar" class="hidden" role="group" aria-label="Index">
+            <div class="draft-index-top">
+              <p>Click a word in the text to put it in the index. Click it again to take it out. For several words, drag over them. Underlined words were found by KitchenKeeper.</p>
+              <button id="btn-draft-index-done" class="btn btn-primary">Done</button>
+            </div>
+            <p id="draft-index-off">Your book has no index page yet. <button id="btn-draft-index-on" class="btn btn-secondary">Add the index</button></p>
+            <div class="draft-index-list"><span id="draft-index-words" class="index-list"></span><input type="text" id="draft-index-new" maxlength="60" placeholder="Type a word" aria-label="Type a word for the index and press Enter" autocomplete="off"></div>
+          </div>
+          <div id="draft-lines" role="listbox" aria-multiselectable="true" aria-label="Text of the original. Mark lines, then choose what they are."></div>
+        </div>
+        <div id="draft-pages" class="book-pages hidden"></div>
+      </div>
+      <div class="draft-half">
+        <div class="draft-bar">
+          <div class="book-tabs" role="group" aria-label="Recipe">
+            <button id="btn-draft-fields">Recipe</button>
+            <button id="btn-draft-layout">Layout</button>
+          </div>
+          <button id="btn-draft-table" class="btn btn-secondary" title="The whole recipe as one table, to read or print">Table</button>
+          <button id="btn-draft-print" class="btn btn-secondary" title="Print this recipe as it is in your cookbook">Print page</button>
+        </div>
+        <div id="draft-fields">
+          <label for="draft-title">Name</label>
+          <input type="text" id="draft-title" autocomplete="off">
+          <label for="draft-yield">Yield</label>
+          <input type="text" id="draft-yield" autocomplete="off">
+          <div id="draft-amounts" role="group" aria-label="Amounts in this cookbook">
+            <div class="book-tabs">
+              <button data-factor="0.5" aria-pressed="false">Half</button>
+              <button data-factor="1" class="active" aria-pressed="true">As written</button>
+              <button data-factor="2" aria-pressed="false">Double</button>
+              <button data-factor="3" aria-pressed="false">Triple</button>
+            </div>
+            <label><span id="amounts-label">Times</span> <input type="number" id="amounts-number" min="0.01" step="any"> <span id="amounts-unit"></span></label>
+            <p id="amounts-note" role="status"></p>
+          </div>
+          <label for="draft-intro">Introduction</label>
+          <textarea id="draft-intro" rows="4"></textarea>
+          <label for="draft-ingredients">Ingredients <small>One per line. End a line with : for a small heading.</small></label>
+          <textarea id="draft-ingredients" rows="9"></textarea>
+          <label for="draft-steps">Instructions <small>One step per line. End a line with : for a small heading.</small></label>
+          <textarea id="draft-steps" rows="12"></textarea>
+          <label for="draft-note">Note <small>Your own notes, one per line</small></label>
+          <textarea id="draft-note" rows="3"></textarea>
+          <div id="draft-new-notes" class="draft-need hidden">Your notes in the library have changed. <button id="btn-notes-add" class="btn btn-secondary">Add them</button> <button id="btn-notes-ignore" class="btn btn-secondary">Ignore</button></div>
+          <p id="draft-needs-source" class="draft-need missing hidden">An author or a source is required to export the cookbook. For a recipe of your own, enter your name.</p>
+          <div class="draft-grid">
+            <div><label for="draft-author">Author</label><input type="text" id="draft-author" autocomplete="off"></div>
+            <div><label for="draft-site">Source</label><input type="text" id="draft-site" autocomplete="off"></div>
+            <div><label for="draft-authorLink">Address of the author</label><input type="text" id="draft-authorLink" autocomplete="off"></div>
+            <div><label for="draft-link">Address of the recipe</label><input type="text" id="draft-link" autocomplete="off"></div>
+            <div><label for="draft-prep">Prep time</label><input type="text" id="draft-prep" autocomplete="off"></div>
+            <div><label for="draft-cook">Cook time</label><input type="text" id="draft-cook" autocomplete="off"></div>
+            <div><label for="draft-total">Total time</label><input type="text" id="draft-total" autocomplete="off"></div>
+          </div>
+        </div>
+        <div id="draft-layout" class="book-pages hidden"></div>
+      </div>
+    </div>
+
+    <div id="cookbook-preview" class="book-pages hidden"></div>
+  </section>
+
+  <section id="own-view" class="hidden" role="dialog" aria-modal="true" aria-labelledby="own-heading">
+    <header>
+      <h2 id="own-heading">Write a recipe</h2>
+      <label id="own-folder-choice">Folder <select id="own-folder"></select></label>
+      <button id="btn-own-save" class="btn btn-primary">Save recipe</button>
+      <button id="btn-own-close" class="btn btn-secondary">Close</button>
+    </header>
+    <p id="own-status" role="status"></p>
+    <div id="own-edit">
+      <div class="draft-half"><div id="own-fields">
+        <label for="own-title">Name</label>
+        <input type="text" id="own-title" autocomplete="off">
+        <label id="own-cover-label">Cover</label>
+        <div id="own-cover" role="group" aria-labelledby="own-cover-label">
+          <div class="book-tabs">
+            <button id="btn-own-drawn">From the name</button>
+            <button id="btn-own-picture">Your picture</button>
+          </div>
+          <button id="btn-own-look" class="btn btn-secondary">Another look</button>
+          <button id="btn-own-choose" class="btn btn-secondary hidden">Choose another</button>
+          <input type="file" id="own-file" class="hidden" accept="image/*" aria-label="Your picture">
+        </div>
+        <label for="own-yield">Yield</label>
+        <input type="text" id="own-yield" autocomplete="off">
+        <label for="own-intro">Introduction</label>
+        <textarea id="own-intro" rows="3"></textarea>
+        <label for="own-ingredients">Ingredients <small>One per line. End a line with : for a small heading.</small></label>
+        <textarea id="own-ingredients" rows="9"></textarea>
+        <label for="own-steps">Instructions <small>One step per line. End a line with : for a small heading.</small></label>
+        <textarea id="own-steps" rows="11"></textarea>
+        <label for="own-note">Note <small>Your own notes, one per line</small></label>
+        <textarea id="own-note" rows="3"></textarea>
+        <p id="own-needs-source" class="draft-need missing hidden">An author or a source is required. For a recipe of your own, enter your name. For someone else’s, say whose it is.</p>
+        <div class="draft-grid">
+          <div><label for="own-author">Author</label><input type="text" id="own-author" autocomplete="off"></div>
+          <div><label for="own-site">Source</label><input type="text" id="own-site" autocomplete="off"></div>
+          <div><label for="own-authorLink">Address of the author</label><input type="text" id="own-authorLink" autocomplete="off"></div>
+          <div><label for="own-link">Address of the recipe</label><input type="text" id="own-link" autocomplete="off"></div>
+          <div><label for="own-prep">Prep time</label><input type="text" id="own-prep" autocomplete="off"></div>
+          <div><label for="own-cook">Cook time</label><input type="text" id="own-cook" autocomplete="off"></div>
+          <div><label for="own-total">Total time</label><input type="text" id="own-total" autocomplete="off"></div>
+        </div>
+      </div></div>
+      <div class="draft-half"><iframe id="own-page" title="The finished page" sandbox="allow-same-origin"></iframe></div>
+    </div>
+  </section>
+
+  <section id="table-view" class="hidden" aria-label="Recipe table">
+    <header>
+      <h2>Recipe table</h2>
+      <button id="btn-table-again" class="btn btn-secondary hidden">Make again</button>
+      <button id="btn-table-checked" class="btn btn-secondary hidden" title="You compared the table with the recipe">Mark as checked</button>
+      <button id="btn-table-add" class="btn btn-secondary" title="Add a step at the end">Add step</button>
+      <button id="btn-table-pdf" class="btn btn-secondary">Save as PDF</button>
+      <button id="btn-table-print" class="btn btn-primary">Print</button>
+      <button id="btn-table-close" class="btn btn-secondary">Back</button>
+    </header>
+    <p id="table-message" role="status"></p>
+    <div id="table-area">
+      <article id="table-sheet">
+        <h1 id="table-title"></h1>
+        <p id="table-info"></p>
+        <div id="table-blocks"></div>
+      </article>
+    </div>
+  </section>
+
+  <dialog id="table-edit" class="book-window" aria-labelledby="table-edit-title">
+    <h2 id="table-edit-title"></h2>
+    <input type="text" id="table-edit-text" class="modal-input" maxlength="160" autocomplete="off" aria-label="Text">
+    <label id="table-edit-where">Goes into <select id="table-edit-into"></select></label>
+    <div class="table-edit-more">
+      <button id="btn-table-row-here" class="btn btn-secondary">Add ingredient</button>
+      <button id="btn-table-step-after" class="btn btn-secondary">Add step after</button>
+      <button id="btn-table-remove" class="btn btn-secondary">Remove</button>
+      <button id="btn-table-done" class="btn btn-primary">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="book-dialog" class="book-window" aria-labelledby="book-dialog-title">
+    <h2 id="book-dialog-title"></h2>
+    <p id="book-dialog-text"></p>
+    <input type="text" id="book-dialog-input" class="modal-input hidden" maxlength="120" autocomplete="off">
+    <div id="book-dialog-units" class="hidden">
+      <div class="book-tabs" role="group" aria-label="Measures"><button data-book-units="">As written</button><button data-book-units="us">With US</button><button data-book-units="metric">With metric</button></div>
+      <p>The other measures are added in brackets, such as “2 cups (240g)”. Your recipes are not changed.</p>
+      <div class="book-tabs" role="group" aria-label="Page size"><button data-book-size="" title="8.5 × 11 inches">US Letter</button><button data-book-size="a4" title="21 × 29.7 cm">A4</button><button data-book-size="6x9" title="6 × 9 inches, a common size for printed books">6 × 9 in</button></div>
+      <p>The page size is for the PDF. An EPUB fits itself to the screen.</p>
+    </div>
+    <div id="book-dialog-choices"></div>
+  </dialog>
+
+  <dialog id="book-guide" class="book-window" aria-labelledby="book-guide-title">
+    <h2 id="book-guide-title">Make your own cookbook</h2>
+    <ol>
+      <li><strong>Add recipes.</strong> Open one in your library and click “Cookbook”, or select several and click “Add to cookbook”. In a book, only the recipe you opened is added.</li>
+      <li><strong>Sort them into sections.</strong> Click “+ New section”. Then choose the section next to a recipe, or drag the recipe onto a section on the left. Tick several to move them together.</li>
+      <li><strong>Check each recipe.</strong> Click its name. Mark lines of the original and click what they are, for example “Ingredients”. “Layout” shows the finished page. In your library, “Original” and “Cookbook” above the open recipe switch between the two.</li>
+      <li><strong>Say who it is from.</strong> Every recipe needs an author or a source before you can export.</li>
+      <li><strong>Add extra pages.</strong> A dedication, recipe tables and an index are optional. Please double check the tables, because they are made automatically. For the index, open a recipe, click “Mark for index” and click the words.</li>
+      <li><strong>Save and export.</strong> “Save draft” keeps your work, and “Export” makes a PDF or an EPUB. “Cookbooks” lists all the books you are working on.</li>
+    </ol>
+    <p>Your recipe files are never changed. Click “?” to see this again.</p>
+    <div class="modal-actions"><button id="btn-guide-close" class="btn btn-primary">Start</button></div>
+  </dialog>
+
+  <!-- Last, so every window in this page exists when the scripts connect its buttons. -->
+  <script src="conversionData.js"></script>
+  <script src="fuse.js"></script>
+  <script type="module" src="vendor/pdfjs/pdf.min.mjs"></script>
+  <script src="pdf-reader.js"></script>
+  <script src="state.js"></script>
+  <script src="cooking.js"></script>
+  <script src="find.js"></script>
+  <script src="recipe-search.js"></script>
+  <script src="library.js"></script>
+  <script src="book-index.js"></script>
+  <script src="books.js"></script>
+  <script src="book-recipes.js"></script>
+  <script src="link-url.js"></script>
+  <script src="links.js"></script>
+  <script src="ingredients.js"></script>
+  <script src="recipe-text.js"></script>
+  <script src="recipe-units.js"></script>
+  <script src="cookbook-index.js"></script>
+  <script src="cookbook-text.js"></script>
+  <script src="cookbook-servings.js"></script>
+  <script src="storage.js"></script>
+  <script src="recipe-source.js"></script>
+  <script src="search-index.js"></script>
+  <script src="post-recipe.js"></script>
+  <script src="recipe-parts.js"></script>
+  <script src="web-pages.js"></script>
+  <script src="thumbnails.js"></script>
+  <script src="timer.js"></script>
+  <script src="saved-page.js"></script>
+  <script src="video-player.js"></script>
+  <script src="progress.js"></script>
+  <script src="viewer.js"></script>
+  <script src="thumb-picker.js"></script>
+  <script src="bookmarks.js"></script>
+  <script src="annotations.js"></script>
+  <script src="page-notes.js"></script>
+  <script src="tags.js"></script>
+  <script src="tag-manager.js"></script>
+  <script src="tag-words.js"></script>
+  <script src="tag-suggest.js"></script>
+  <script src="settings.js"></script>
+  <script src="converter.js"></script>
+  <script src="altitude.js"></script>
+  <script src="shopping-sum.js"></script>
+  <script src="shopping-parts.js"></script>
+  <script src="shopping.js"></script>
+  <script src="cook-mode.js"></script>
+  <script src="print.js"></script>
+  <script src="menus.js"></script>
+  <script src="own-recipe.js"></script>
+  <script src="cover-art.js"></script>
+  <script src="cookbook-source.js"></script>
+  <script src="cookbook-editor.js"></script>
+  <script src="cookbook-marks.js"></script>
+  <script src="cookbook-shelf.js"></script>
+  <script src="cookbook-extras.js"></script>
+  <script src="cookbook-tables.js"></script>
+  <script src="cookbook.js"></script>
+  <script src="cookbook-view.js"></script>
+  <script src="recipe-table.js"></script>
+  <script src="table-view.js"></script>
+  <script src="scale-view.js"></script>
+  <script src="folder-icons.js"></script>
+  <script src="bulk.js"></script>
+  <script src="own-editor.js"></script>
+  <script src="companion.js"></script>
+  <script src="reconnect.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

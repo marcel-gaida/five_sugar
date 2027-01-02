@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>KitchenKeeper Companion Settings</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f9f8;
+            color: #0f2420;
+            padding: 16px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-width: 380px;
+        }
+        .container {
+            background: #ffffff;
+            border: 1px solid rgba(204, 228, 223, 0.5);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            max-width: 500px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        h2 {
+            margin-top: 0;
+            color: #0f766e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 20px;
+        }
+        p {
+            color: #5a8078;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+        .status-box {
+            background: #f1f5f4;
+            border: 1px solid #cce4df;
+            padding: 14px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        .status-box strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #0f2420;
+        }
+        #current-folder-name {
+            word-break: break-all;
+        }
+        .btn {
+            background: #0f766e;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+            min-height: 38px;
+            box-sizing: border-box;
+            gap: 8px;
+        }
+        .btn:hover {
+            background: #0d6460;
+        }
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .btn[hidden] { display: none; }
+        .btn.quiet {
+            background: #f1f5f4;
+            color: #0f766e;
+        }
+        .btn.quiet:hover {
+            background: #cce4df;
+        }
+        .success-text {
+            color: #15803d;
+            font-weight: bold;
+            display: none;
+            margin-top: 16px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2><img src="icon-48.png" width="24" height="24" alt="" style="border-radius: 4px; object-fit: contain;"> KitchenKeeper Companion</h2>
+        <p>Choose your main recipe folder, the same one as in KitchenKeeper. Recipes are saved in its <strong>Online</strong> folder, even when the app is closed.</p>
+        
+        <div class="status-box">
+            <strong>Recipes are saved in:</strong>
+            <span id="current-folder-name">None</span>
+        </div>
+
+        <p id="allow-hint" hidden>Your browser needs your OK again for this folder. If it offers <strong>Allow on every visit</strong>, choose that, and it won't ask again.</p>
+
+        <button id="btn-allow" class="btn" hidden>Allow Access</button>
+        <button id="btn-select-folder" class="btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Select Vault Folder
+        </button>
+
+        <div id="success-msg" class="success-text" style="align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> 
+            Folder authorized successfully.
+        </div>
+        
+        <p style="margin-top: 24px; font-size: 12px; color: #8faea8;">Your browser may ask for access again after a restart, unless you choose "Allow on every visit".</p>
+    </div>
+    
+    <script src="db.js"></script>
+    <script src="options.js"></script>
+</body>
+</html>
