@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.2.0] - 2027-01-01
+### Added
+- Runs in Microsoft Edge and Firefox too. Firefox only reads the folder, so new recipes go to your downloads and nothing in the folder is changed.
+- Contents list next to a book with many recipes. Click an entry to go to its page.
+- PDFs open again at the page where you stopped.
+- About window with a link to the full desktop app.
+
+### Changed
+- The page of a PDF is sharp on high-resolution screens.
+- A library opens without asking about previews. They are made by themselves.
+- When you open another library folder, its own backup is loaded. The data of the folder you leave is saved there first.
+- Importing a backup checks the file first and keeps a dated copy of your current data.
+- Sorting by stars puts files without a rating last.
+
+### Fixed
+- **Send to Kitchen Vault** keeps recipes until the library is open, also when several are sent or the browser has put the tab to sleep.
+- Two different recipes with the same name no longer replace each other.
+- Bookmarks in saved web recipes remember the place on the page.
+- Text with "Saved from:" inside a recipe is no longer removed.
+- The timer rings on time when the tab is in the background.
+- **Show in Folder** setup finds the library, or asks for it, and turns the setting on once it works.
+- An empty browser profile can no longer replace a good backup in the library folder.
+- **Resume** continues making previews.
+
 ## [1.1.0] - 2026-06-08
 ### Added
 - Per-recipe Shopping List panel with Google Keep and Email export integration

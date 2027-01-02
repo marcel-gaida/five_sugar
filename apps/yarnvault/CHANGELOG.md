@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.1.0] - 2027-01-01
+### Added
+- Runs in Microsoft Edge and Firefox too. Firefox only reads the folder and changes nothing in it.
+- Contents list next to a book with many patterns. Click an entry to go to its page.
+- PDFs open again at the page where you stopped.
+- About window with a link to the full desktop app.
+
+### Changed
+- The row counter and the row of a bookmark are one number.
+- The main folder shows the patterns of all its subfolders.
+- The page of a PDF is sharp on high-resolution screens.
+- A library opens without asking about previews. They are made by themselves.
+- When you open another library folder, its own backup is loaded. The data of the folder you leave is saved there first.
+- Importing a backup checks the file first and keeps a dated copy of your current data.
+- Sorting by stars puts files without a rating last.
+
+### Fixed
+- An empty browser profile can no longer replace a good backup in the library folder.
+- **Resume** continues making previews.
+
 ## [1.0.2] - 2026-07-19
 ### Added
 - Added a full screen toggle button for open pattern files in the viewer.

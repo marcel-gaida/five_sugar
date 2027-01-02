@@ -100,8 +100,9 @@
           <div id="sidebar-bookmarks-list"></div>
         </div>
         
-        <!-- Support Link -->
+        <!-- About and support links -->
         <div class="sidebar-support-link">
+          <button id="btn-about" class="about-link">About Yarn Vault</button>
           <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" width="14" height="14"
                  stroke="currentColor" stroke-width="2" fill="none"
@@ -117,21 +118,6 @@
       <!-- RIGHT: BREADCRUMBS + GRID -->
       <div id="content-area">
         <nav id="breadcrumbs"></nav>
-
-        <!-- INDEXING PROMPT — shown inline ABOVE the grid, not instead of it -->
-        <div id="indexing-prompt" class="hidden">
-          <div class="prompt-box">
-            <p><strong>Welcome to Yarn Vault!</strong></p>
-            <p id="prompt-file-count"></p>
-            <p>Would you like to generate thumbnail previews?<br>
-               This takes a few minutes but makes browsing much more visual. You can stop at any time.</p>
-            <div class="prompt-actions">
-              <button id="btn-prompt-yes" class="btn btn-primary">Yes, generate previews</button>
-              <button id="btn-prompt-no" class="btn btn-ghost">Skip for now</button>
-            </div>
-            <p class="prompt-note">You can always start this later from Settings.</p>
-          </div>
-        </div>
 
         <!-- INDEXING PROGRESS BANNER -->
         <div id="indexing-banner" class="hidden">
@@ -205,6 +191,12 @@
         <span>/ <span id="page-count">1</span></span>
         <button id="btn-next-page">▶</button>
       </div>
+      <button id="btn-toggle-contents" class="btn btn-secondary hidden" title="Contents" aria-pressed="false" style="padding: 6px 12px; font-size: var(--text-sm);">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+        </svg>
+        Contents
+      </button>
       <div class="control-divider hidden" id="viewer-control-divider"></div>
       <div id="zoom-controls">
         <button id="btn-zoom-out">−</button>
@@ -224,9 +216,15 @@
           Row Counter
       </button>
     </div>
-    <div id="viewer-canvas-container">
-      <canvas id="pdf-canvas" class="hidden"></canvas>
-      <img id="image-view" class="hidden" alt="Pattern preview">
+    <div id="viewer-body">
+      <aside id="contents-panel" class="hidden" aria-label="Contents">
+        <input type="text" id="contents-find" class="hidden" placeholder="Find in contents..." aria-label="Find in contents" autocomplete="off">
+        <div id="contents-list"></div>
+      </aside>
+      <div id="viewer-canvas-container">
+        <canvas id="pdf-canvas" class="hidden"></canvas>
+        <img id="image-view" class="hidden" alt="Pattern preview">
+      </div>
     </div>
     <div id="bookmarks-section">
       <button id="btn-add-bookmark" class="btn btn-secondary">+ Add Bookmark</button>
@@ -313,7 +311,7 @@
               <div class="row-count-display">
                   <span class="row-label">Row</span>
                   <span id="row-count-value">0</span>
-                  <span class="row-hint">↑ ↓ or scroll</span>
+                  <span class="row-hint">↑ ↓ or scroll on number</span>
               </div>
 
               <button class="row-btn-large row-inc" id="btn-row-inc" aria-label="Increase">
@@ -333,7 +331,7 @@
               <div class="row-save-header">Save Row/Round Bookmark</div>
               <div class="row-save-row" style="flex-direction: column; align-items: stretch; gap: 8px;">
                   <div style="display: flex; gap: 8px; width: 100%;">
-                      <input type="number" id="row-input" min="1" placeholder="Row/Round #" style="width: 80px; flex-shrink: 0;" />
+                      <input type="number" id="row-input" min="0" value="0" aria-label="Row or round" title="Same number as the counter" placeholder="Row/Round #" style="width: 80px; flex-shrink: 0;" />
                       <input type="text" id="row-note-input" placeholder="Part / Description" style="flex: 1; min-width: 0;" />
                   </div>
                   <button class="btn btn-primary row-save-btn" id="btn-row-save" style="width: 100%;">Save Bookmark</button>
@@ -350,6 +348,32 @@
   </div>
 
   <script src="pdf.min.js"></script>
+  <!-- ABOUT — shown at every start until "Don't show again", and from the sidebar -->
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About Yarn Vault</h2>
+    <p>I made Yarn Vault as a light version to view and organize your patterns on your computer. You can use tags to sort them, count rows, and set bookmarks to get back to where you left off.</p>
+    <p>The full desktop version, <strong>Yarny</strong>, is free too and has more to offer.</p>
+    <h3>What the full version adds</h3>
+    <ul>
+      <li>Handles Word documents (DOCX) and e-books (EPUB), next to PDFs and pictures</li>
+      <li>Keeps links to YouTube videos and blog patterns</li>
+      <li>Follows written rounds with a line marker and <strong>Next round</strong></li>
+      <li>Several named counters with repeats, reminders and undo</li>
+      <li>Notes and highlights on the page</li>
+      <li>Tracks projects with status, hook size, yarn, materials and photos</li>
+      <li>Searches materials, notes and the patterns inside books</li>
+      <li>Suggests tags, and renames or moves files without losing their details</li>
+    </ul>
+    <p class="about-coffee">If you like my work, consider <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" rel="noopener noreferrer">buying me a coffee</a>.</p>
+    <div class="about-actions">
+      <button id="btn-hide-about" class="btn btn-secondary">Don't show again</button>
+      <a class="btn btn-secondary" href="https://github.com/marcel-gaida/five_sugar/releases" target="_blank" rel="noopener noreferrer">Get Yarny on GitHub</a>
+      <button id="btn-close-about" class="btn btn-primary" autofocus>Continue</button>
+    </div>
+  </dialog>
+
+  <script src="folder-access.js"></script>
+  <script src="contents.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

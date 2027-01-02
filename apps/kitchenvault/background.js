@@ -3,7 +3,7 @@
  * Service worker for background actions, context menus, and communication.
  */
 
-let pendingRecipe = null;
+let pendingRecipes = []; // waiting for a Kitchen Vault tab to load
 
 chrome.action.onClicked.addListener(() => {
   chrome.tabs.create({ url: "popup.html" });
@@ -35,10 +35,13 @@ function openAppAndSendRecipe(recipeData) {
             const targetTab = tabs[0];
             chrome.tabs.update(targetTab.id, { active: true });
             chrome.windows.update(targetTab.windowId, { focused: true });
-            chrome.tabs.sendMessage(targetTab.id, { action: "import_recipe", ...recipeData });
+            chrome.tabs.sendMessage(targetTab.id, { action: "import_recipe", ...recipeData })
+                .then((reply) => { if (!reply?.received) throw new Error("No answer"); })
+                // The browser had put the tab to sleep. It loads again now and asks for waiting recipes.
+                .catch(() => pendingRecipes.push(recipeData));
         } else {
-            // No tab open — queue recipe details as pending and open a new KitchenVault tab
-            pendingRecipe = recipeData;
+            // No tab open: keep the recipe and open a new KitchenVault tab
+            pendingRecipes.push(recipeData);
             chrome.tabs.create({ url: "popup.html" });
         }
     });
@@ -46,12 +49,8 @@ function openAppAndSendRecipe(recipeData) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "popup_ready") {
-        if (pendingRecipe) {
-            sendResponse({ pendingRecipe: pendingRecipe });
-            pendingRecipe = null;
-        } else {
-            sendResponse({});
-        }
+        sendResponse({ pendingRecipes });
+        pendingRecipes = [];
     } else if (message.action === "save_recipe_details") {
         openAppAndSendRecipe({
             title: message.title,
@@ -59,7 +58,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             html: message.html
         });
     }
-    return true; // Keep message channel open for async sendResponse
 });
 
 /**

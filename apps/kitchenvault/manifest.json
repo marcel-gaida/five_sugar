@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kitchen Vault",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Organize your local cooking recipe PDFs and images with tags, ratings, bookmarks, and thumbnail previews.",
   "permissions": [
     "storage",
@@ -30,6 +30,21 @@
     "128": "icons/icon128.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "minimum_chrome_version": "121",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "kitchenvault@marcel-gaida",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
   }
 }

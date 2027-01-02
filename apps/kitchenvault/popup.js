@@ -34,7 +34,7 @@ const state = {
         viewMode: 'grid',
         cardSize: 160,
         theme: 'light',
-        firstLoadCompleted: false,
+        aboutHidden: false,
         resolvedAbsolutePath: "",
         annotationBehavior: "only-annotated",
         showInFolderEnabled: false
@@ -52,7 +52,7 @@ const state = {
     converter: {
         selectedIngredient: null
     },
-    pendingIncomingRecipe: null
+    pendingIncomingRecipes: []
 };
 
 const DEFAULT_TAG_COLORS = ["#2c5e43","#d97d36","#4e6b5c","#8ca395","#c94a47","#e8c88a","#6f4e37","#4a6b82"];
@@ -81,6 +81,7 @@ if (typeof pdfjsLib !== 'undefined') {
 async function loadStorage() {
     return new Promise((resolve) => {
         chrome.storage.local.get(null, (data) => {
+            lastPages = data.lastPages || {};
             if (data.metadata) {
                 state.metadata = data.metadata;
                 if (!state.metadata.annotations) state.metadata.annotations = {};
@@ -115,9 +116,20 @@ async function saveMetadata() {
 
 /** Save Tag Library function. */
 async function saveTagLibrary() {
+    scheduleAutoBackup();
     return new Promise((resolve) => {
         chrome.storage.local.set({ tagLibrary: state.tagLibrary }, resolve);
     });
+}
+
+/** Where each PDF was left. Kept apart from the metadata, because it is not part of a backup. */
+let lastPages = {};
+function rememberPage() {
+    const path = state.viewer.activeFile?.path;
+    if (!path || (lastPages[path] || 1) === state.viewer.pageNum) return;
+    if (state.viewer.pageNum > 1) lastPages[path] = state.viewer.pageNum;
+    else delete lastPages[path];
+    chrome.storage.local.set({ lastPages });
 }
 
 /** Save Settings function. */
@@ -157,6 +169,7 @@ function txComplete(tx) {
 
 /** Save Handle function. */
 async function saveHandle(handle) {
+    if (!FOLDER_IS_WRITABLE) return; // Firefox cannot keep a folder
     const db = await openDB();
     const tx = db.transaction('handles', 'readwrite');
     tx.objectStore('handles').put(handle, 'rootDir');
@@ -210,6 +223,7 @@ async function clearThumbnailCache() {
 async function selectFolder() {
     try {
         const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        await leaveLibrary(handle);
         state.directoryHandle = handle;
         chrome.storage.local.set({ prevFolderName: handle.name });
         await saveHandle(handle);
@@ -261,34 +275,13 @@ async function scanDirectory() {
         const countReq = store.count();
         const cachedCount = await new Promise(r => countReq.onsuccess = () => r(countReq.result));
         
+        backupReady = false;
         await traverse(state.directoryHandle, state.directoryHandle.name, 0);
         
-        // Check if metadata is empty and attempt auto-recovery from local backup file
-        const isEmpty = !state.metadata.tags || (
-            Object.keys(state.metadata.tags).length === 0 &&
-            Object.keys(state.metadata.ratings || {}).length === 0 &&
-            Object.keys(state.metadata.bookmarks || {}).length === 0 &&
-            Object.keys(state.metadata.annotations || {}).length === 0
-        );
-
-        if (isEmpty) {
-            try {
-                const fileHandle = await state.directoryHandle.getFileHandle('kitchenvault_backup.json', { create: false });
-                const file = await fileHandle.getFile();
-                const text = await file.text();
-                const imported = JSON.parse(text);
-                if (imported) {
-                    state.metadata.tags = imported.tags || {};
-                    state.metadata.ratings = imported.ratings || {};
-                    state.metadata.bookmarks = imported.bookmarks || {};
-                    state.metadata.annotations = imported.annotations || {};
-                    await saveMetadata();
-                    console.log("Automatically restored metadata from kitchenvault_backup.json!");
-                }
-            } catch (e) {
-                // Ignore error if backup file doesn't exist
-            }
-        }
+        if (!hasMetadata()) await restoreFromLibraryBackup();
+        else if (enteringOtherLibrary) await switchToLibraryBackup();
+        enteringOtherLibrary = false;
+        backupReady = true;
         
         state.currentPath = state.directoryHandle.name; // start at root
         scanComplete = true;
@@ -303,23 +296,15 @@ async function scanDirectory() {
         if (welcomeStatus) welcomeStatus.classList.add('hidden');
 
         // Process pending incoming recipe if any
-        if (state.pendingIncomingRecipe) {
-            const pr = state.pendingIncomingRecipe;
-            state.pendingIncomingRecipe = null;
-            setTimeout(() => {
-                handleIncomingRecipe(pr.title, pr.url, pr.html);
+        if (state.pendingIncomingRecipes.length) {
+            const waiting = state.pendingIncomingRecipes;
+            state.pendingIncomingRecipes = [];
+            setTimeout(async () => {
+                for (const pr of waiting) await handleIncomingRecipe(pr.title, pr.url, pr.html);
             }, 200);
         }
 
-        // Show indexing prompt if first time
-        if (!state.settings.firstLoadCompleted) {
-            const promptEl = document.getElementById('indexing-prompt');
-            const countEl = document.getElementById('prompt-file-count');
-            if (promptEl) promptEl.classList.remove('hidden');
-            if (countEl) countEl.textContent = 'Found ' + state.files.length + ' recipes.';
-        } else if (state.settings.showThumbnails) {
-            setupLazyThumbnails(state.files);
-        }
+        setupLazyThumbnails(state.files);
     } catch (err) {
         console.error("Error scanning directory:", err);
         alert("Failed to read directory. Please try selecting it again.");
@@ -468,8 +453,9 @@ function getFilteredFiles() {
             (state.metadata.ratings[b.path] || 0) - (state.metadata.ratings[a.path] || 0)
         );
     } else if (sortBy === 'rating-asc') {
+        // Files without a rating come last
         files.sort((a, b) =>
-            (state.metadata.ratings[a.path] || 0) - (state.metadata.ratings[b.path] || 0)
+            (state.metadata.ratings[a.path] || 6) - (state.metadata.ratings[b.path] || 6)
         );
     }
     
@@ -981,6 +967,52 @@ function populateFolderDropdowns() {
     }
 }
 
+async function recipeFileExists(folderHandle, name) {
+    try {
+        await folderHandle.getFileHandle(name, { create: false });
+        return true;
+    } catch (err) {
+        if (err.name === 'NotFoundError') return false;
+        if (err.name === 'TypeMismatchError') return true; // a folder has this name
+        throw err;
+    }
+}
+
+/** True if the saved recipe came from this same web address. */
+async function isSameRecipePage(folderHandle, name, url) {
+    try {
+        const file = await (await folderHandle.getFileHandle(name)).getFile();
+        const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
+        const savedUrl = doc.querySelector('meta[name="recipe-source-url"]')?.getAttribute('content');
+        return !!savedUrl && savedUrl.split('#')[0] === url.split('#')[0];
+    } catch (err) {
+        return false;
+    }
+}
+
+/**
+ * Save a web recipe without ever silently replacing another one.
+ * A different page with the same name gets a numbered name; for the same page the user chooses.
+ * Returns the file name that was used.
+ */
+async function writeRecipeFile(folderHandle, title, html, url) {
+    const stem = title.replace(/[/\\?%*:|"<>. ]/g, "_");
+    let filename = stem + ".html";
+    let asked = false;
+    for (let i = 2; await recipeFileExists(folderHandle, filename); i++) {
+        if (!asked && await isSameRecipePage(folderHandle, filename, url)) {
+            asked = true;
+            if (confirm(`You already saved this page as "${filename}".\n\nOK replaces it with the new version. Cancel keeps both.`)) break;
+        }
+        filename = `${stem}_(${i}).html`;
+    }
+    const fileHandle = await folderHandle.getFileHandle(filename, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(html);
+    await writable.close();
+    return filename;
+}
+
 async function saveWebRecipe() {
     const urlInput = document.getElementById('recipe-url-input');
     const titleInput = document.getElementById('recipe-title-input');
@@ -1026,11 +1058,7 @@ async function saveWebRecipe() {
         const absoluteHtml = makeUrlsAbsolute(rawHtml, url);
         const targetFolderHandle = await getFolderHandle(state.directoryHandle, folderPath);
         
-        let filename = title.replace(/[/\\?%*:|"<>. ]/g, "_") + ".html";
-        const fileHandle = await targetFolderHandle.getFileHandle(filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(absoluteHtml);
-        await writable.close();
+        const filename = await writeRecipeFile(targetFolderHandle, title, absoluteHtml, url);
         
         showStatus("Recipe saved successfully!", "success");
         
@@ -1070,29 +1098,28 @@ function closeAddUrlPanel() {
     if (el) el.classList.add('hidden');
 }
 
+/** Keep a recipe until the folder is open, and say so on the welcome screen. */
+function queueIncomingRecipe(recipe) {
+    state.pendingIncomingRecipes.push(recipe);
+    const welcomeStatus = document.getElementById('welcome-status');
+    if (!welcomeStatus) return;
+    const names = state.pendingIncomingRecipes.map(r => `"${r.title}"`).join(', ');
+    welcomeStatus.textContent = `Waiting to be saved: ${names}. Please select or reconnect your recipe folder.`;
+    welcomeStatus.classList.remove('hidden');
+}
+
 /** Handle Incoming Recipe function from context menu. */
 async function handleIncomingRecipe(title, url, html) {
     try {
         if (!state.directoryHandle) {
-            state.pendingIncomingRecipe = { title, url, html };
-            
-            const welcomeStatus = document.getElementById('welcome-status');
-            if (welcomeStatus) {
-                welcomeStatus.textContent = `🍳 Recipe "${title}" is queued. Please select or reconnect your recipe folder to save it.`;
-                welcomeStatus.classList.remove('hidden');
-            }
+            queueIncomingRecipe({ title, url, html });
             return;
         }
         
-        const hasPermission = await verifyWritePermission(state.directoryHandle);
+        // Asking for permission can also fail outright when nothing was clicked on this page
+        const hasPermission = await verifyWritePermission(state.directoryHandle).catch(() => false);
         if (!hasPermission) {
-            state.pendingIncomingRecipe = { title, url, html };
-            
-            const welcomeStatus = document.getElementById('welcome-status');
-            if (welcomeStatus) {
-                welcomeStatus.textContent = `🍳 Recipe "${title}" is queued. Please select or reconnect your recipe folder to save it.`;
-                welcomeStatus.classList.remove('hidden');
-            }
+            queueIncomingRecipe({ title, url, html });
             showWelcomeView();
             return;
         }
@@ -1101,11 +1128,7 @@ async function handleIncomingRecipe(title, url, html) {
         const absoluteHtml = makeUrlsAbsolute(html, url);
         const targetFolderHandle = await getFolderHandle(state.directoryHandle, folderPath);
         
-        let filename = title.replace(/[/\\?%*:|"<>. ]/g, "_") + ".html";
-        const fileHandle = await targetFolderHandle.getFileHandle(filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(absoluteHtml);
-        await writable.close();
+        const filename = await writeRecipeFile(targetFolderHandle, title, absoluteHtml, url);
         
         // Scan directory to index the new recipe
         await scanDirectory();
@@ -1388,7 +1411,7 @@ function setZoom(delta) {
 // SECTION 5B: Cooking Timer & Screen Wake Lock
 // ============================================================
 state.timer = {
-    intervalId: null,
+    endsAt: 0,
     timeLeft: 0,
     isRunning: false,
     duration: 0
@@ -1398,19 +1421,19 @@ function playAlarmSound() {
     try {
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         
+        // Planned ahead, so the chimes are not held up while the tab is in the background
         function chime(delay, frequency, duration) {
-            setTimeout(() => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            }, delay);
+            const start = audioCtx.currentTime + 0.05 + delay / 1000;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(frequency, start);
+            gain.gain.setValueAtTime(0.4, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + duration);
         }
         
         // Play pleasant chord chimes
@@ -1483,30 +1506,33 @@ function startTimer() {
     if (state.timer.timeLeft <= 0) return;
     
     state.timer.isRunning = true;
+    state.timer.endsAt = Date.now() + state.timer.timeLeft * 1000;
     updateTimerUI();
-    
-    if (state.timer.intervalId) clearInterval(state.timer.intervalId);
-    state.timer.intervalId = setInterval(() => {
-        if (state.timer.timeLeft > 0) {
-            state.timer.timeLeft--;
-            updateTimerUI();
-        } else {
-            clearInterval(state.timer.intervalId);
-            state.timer.intervalId = null;
-            state.timer.isRunning = false;
-            playAlarmSound();
-            alert("Timer finished!");
-            resetTimer();
-        }
-    }, 1000);
+    timerClock.postMessage('start');
 }
+
+// Browsers slow down the clock of a tab in the background. A worker keeps its pace,
+// and the time left comes from the real time.
+const timerClock = new Worker('timer-clock.js');
+timerClock.onmessage = () => {
+    if (!state.timer.isRunning) return;
+    const left = Math.max(0, Math.ceil((state.timer.endsAt - Date.now()) / 1000));
+    if (left !== state.timer.timeLeft) {
+        state.timer.timeLeft = left;
+        updateTimerUI();
+    }
+    if (left > 0) return;
+    pauseTimer();
+    playAlarmSound();
+    setTimeout(() => { // let the alarm start before the message
+        alert("Timer finished!");
+        if (!state.timer.isRunning && state.timer.timeLeft === 0) resetTimer();
+    }, 100);
+};
 
 function pauseTimer() {
     state.timer.isRunning = false;
-    if (state.timer.intervalId) {
-        clearInterval(state.timer.intervalId);
-        state.timer.intervalId = null;
-    }
+    timerClock.postMessage('stop');
     updateTimerUI();
 }
 
@@ -1519,7 +1545,24 @@ function resetTimer() {
     updateTimerUI();
 }
 
+/** Firefox has no power setting for extensions. It can keep the screen on while this tab is in view. */
+let screenLock = null;
+async function holdScreen() {
+    if (chrome.power || !navigator.wakeLock) return;
+    try {
+        if (state.settings.keepAwake && document.visibilityState === 'visible') {
+            if (!screenLock || screenLock.released) screenLock = await navigator.wakeLock.request('screen');
+        } else if (screenLock) {
+            await screenLock.release();
+        }
+    } catch (e) {
+        console.warn("The screen could not be kept on:", e);
+    }
+}
+document.addEventListener('visibilitychange', holdScreen);
+
 function applyKeepAwake() {
+    holdScreen();
     if (state.settings.keepAwake) {
         if (chrome.power) {
             chrome.power.requestKeepAwake('display');
@@ -1535,6 +1578,42 @@ function applyKeepAwake() {
 // ============================================================
 // SECTION 6: File Viewer (openViewer, renderPdfPage, closeViewer)
 // ============================================================
+/** The banner of older versions. A recipe's own text about where it was saved from stays. */
+function removeOldBanners(doc) {
+    doc.querySelectorAll('#kv-saved-source-banner, div').forEach(el => {
+        const text = el.textContent.trim();
+        if (el.id === 'kv-saved-source-banner' || (text.length < 400 && text.includes('Saved from:') &&
+            (/background(-color)?:\s*(#2c5e43|rgb\(44, 94, 67\))/i.test(el.style.cssText) || el.querySelector('.kv-source-link')))) {
+            el.remove();
+        }
+    });
+}
+
+/** The part of a saved web page that scrolls: the page inside the frame. */
+function htmlScroller() {
+    const doc = document.getElementById('html-view').contentDocument;
+    if (!doc?.body) return null;
+    const page = doc.scrollingElement || doc.documentElement;
+    return page.scrollHeight <= page.clientHeight && doc.body.scrollHeight > doc.body.clientHeight ? doc.body : page;
+}
+
+/** The place in the open recipe, for a bookmark. */
+function currentPosition() {
+    if (state.viewer.activeFile.type === 'pdf') {
+        return { posData: { page: state.viewer.pageNum }, posDesc: `Pg ${state.viewer.pageNum}` };
+    }
+    if (state.viewer.activeFile.type === 'html') {
+        // As a share of the page, so it still fits after zooming
+        const page = htmlScroller();
+        const part = page ? page.scrollTop / Math.max(1, page.scrollHeight - page.clientHeight) : 0;
+        return { posData: { scroll: page ? page.scrollTop : 0, part }, posDesc: `${Math.round(part * 100)}%` };
+    }
+    const container = document.getElementById('viewer-canvas-container');
+    return { posData: { scroll: container.scrollTop }, posDesc: `Scroll ${Math.round(container.scrollTop)}px` };
+}
+
+let htmlReady = Promise.resolve(); // settles when the saved web page has loaded
+
 /** Open Viewer function. */
 async function openViewer(fileObj) {
     state.viewer.activeFile = fileObj;
@@ -1559,6 +1638,7 @@ async function openViewer(fileObj) {
     renderViewerHeader();
     renderViewerTags();
     renderBookmarks();
+    resetContents();
     
     document.getElementById('pdf-controls').classList.add('hidden');
     document.getElementById('viewer-control-divider').classList.add('hidden');
@@ -1579,45 +1659,28 @@ async function openViewer(fileObj) {
             const loadingTask = pdfjsLib.getDocument({data: new Uint8Array(arrayBuffer)});
             state.viewer.pdfDoc = await loadingTask.promise;
             document.getElementById('page-count').textContent = state.viewer.pdfDoc.numPages;
-            state.viewer.pageNum = 1;
+            state.viewer.pageNum = Math.min(lastPages[fileObj.path] || 1, state.viewer.pdfDoc.numPages);
             document.getElementById('page-num-input').max = state.viewer.pdfDoc.numPages;
-            document.getElementById('page-num-input').value = 1;
+            document.getElementById('page-num-input').value = state.viewer.pageNum;
+            await loadContents(fileObj, state.viewer.pdfDoc);
             await renderPdfPage();
         } else if (fileObj.type === 'html') {
             const iframe = document.getElementById('html-view');
             
+            let pageLoaded;
+            htmlReady = Promise.race([new Promise(r => { pageLoaded = r; }), new Promise(r => setTimeout(r, 5000))]);
             iframe.onload = () => {
+                pageLoaded();
                 try {
                     const iframeDoc = iframe.contentDocument;
                     if (iframeDoc && iframeDoc.body) {
                         iframeDoc.body.style.zoom = state.viewer.zoom;
                         
-                        // Remove any legacy inline banners from the iframe document body
-                        const legacyBanner = iframeDoc.getElementById('kv-saved-source-banner');
-                        if (legacyBanner) {
-                            legacyBanner.remove();
-                        }
-                        
-                        iframeDoc.querySelectorAll('div').forEach(div => {
-                            if (div.style.cssText.includes('background:#2c5e43') || 
-                                div.style.cssText.includes('background: rgb(44, 94, 67)') ||
-                                div.textContent.includes('Saved from:')) {
-                                div.remove();
-                            }
-                        });
-                        
-                        // Set up a MutationObserver inside the iframe to continuously clean up any legacy banners
+                        // Remove the source banner that older versions wrote into the page, also if a script adds it again
+                        removeOldBanners(iframeDoc);
                         const cleaner = new MutationObserver(() => {
                             cleaner.disconnect();
-                            const b = iframeDoc.getElementById('kv-saved-source-banner');
-                            if (b) b.remove();
-                            iframeDoc.querySelectorAll('div').forEach(div => {
-                                if (div.style.cssText.includes('background:#2c5e43') || 
-                                    div.style.cssText.includes('background: rgb(44, 94, 67)') ||
-                                    div.textContent.includes('Saved from:')) {
-                                    div.remove();
-                                }
-                            });
+                            removeOldBanners(iframeDoc);
                             cleaner.observe(iframeDoc.body, { childList: true, subtree: true });
                         });
                         cleaner.observe(iframeDoc.body, { childList: true, subtree: true });
@@ -1947,6 +2010,9 @@ function showDeleteRecipeModal(fileObj) {
     });
 
     // Destructive path: remove from vault + delete file from disk
+    // Firefox cannot delete files
+    modal.querySelector('.btn-delete-file').hidden = !FOLDER_IS_WRITABLE;
+    modal.querySelector('.warning-note').hidden = !FOLDER_IS_WRITABLE;
     modal.querySelector('.btn-delete-file').addEventListener('click', async () => {
         dismiss();
 
@@ -2068,10 +2134,15 @@ async function renderPdfPage() {
     const panelWidth = document.getElementById('viewer-canvas-container').clientWidth - 32;
     const unscaledViewport = page.getViewport({ scale: 1.0 });
     const scale = (panelWidth / unscaledViewport.width) * state.viewer.zoom;
-    const viewport = page.getViewport({ scale: scale });
+    const size = page.getViewport({ scale: scale });
+    // Draw with all the pixels of the screen, up to 25 million for large pages
+    const sharpness = Math.max(1, Math.min(window.devicePixelRatio || 1, Math.sqrt(25e6 / (size.width * size.height))));
+    const viewport = page.getViewport({ scale: scale * sharpness });
     
     canvas.width = viewport.width;
     canvas.height = viewport.height;
+    canvas.style.width = size.width + 'px';
+    canvas.style.height = size.height + 'px';
     canvas.classList.remove('hidden');
     
     const renderContext = {
@@ -2092,6 +2163,8 @@ async function renderPdfPage() {
     
     const pageInput = document.getElementById('page-num-input');
     if (pageInput) pageInput.value = state.viewer.pageNum;
+    rememberPage();
+    markCurrentEntry();
 
     renderAnnotationPanel();
     updateAnnotationsPanelVisibility();
@@ -2108,19 +2181,7 @@ async function saveBookmark() {
     if (!label || !state.viewer.activeFile) return;
     
     const path = state.viewer.activeFile.path;
-    const type = state.viewer.activeFile.type;
-    
-    let posData = {};
-    let posDesc = "";
-    
-    if (type === 'pdf') {
-        posData = { page: state.viewer.pageNum };
-        posDesc = `Pg ${state.viewer.pageNum}`;
-    } else {
-        const container = document.getElementById('viewer-canvas-container');
-        posData = { scroll: container.scrollTop };
-        posDesc = `Scroll ${Math.round(container.scrollTop)}px`;
-    }
+    const { posData, posDesc } = currentPosition();
     
     if (!state.metadata.bookmarks[path]) state.metadata.bookmarks[path] = [];
     state.metadata.bookmarks[path].push({ label, posData, posDesc });
@@ -2149,6 +2210,11 @@ window.jumpToBookmark = function(idx) {
     if(state.viewer.activeFile.type === 'pdf') {
         state.viewer.pageNum = b.posData.page;
         renderPdfPage();
+    } else if (state.viewer.activeFile.type === 'html') {
+        htmlReady.then(() => {
+            const page = state.viewer.activeFile?.path === path && htmlScroller();
+            if (page) page.scrollTop = b.posData.part === undefined ? b.posData.scroll : b.posData.part * (page.scrollHeight - page.clientHeight);
+        });
     } else {
         document.getElementById('viewer-canvas-container').scrollTop = b.posData.scroll;
     }
@@ -2540,7 +2606,7 @@ async function triggerShowInExplorer(relativeFilePath, rootFolderName) {
                 if (btnShowExplorer) btnShowExplorer.innerHTML = origHTML;
                 if (chrome.runtime.lastError) {
                     console.error("Native messaging error:", chrome.runtime.lastError);
-                    alert("Could not connect to Native Explorer. Please run 'install_host.py' in the extension folder first!");
+                    alert("The Show in Folder helper did not answer. Please turn on Show in Folder in Settings again.");
                     return;
                 }
                 if (response && response.status === 'error') {
@@ -2578,7 +2644,7 @@ async function triggerShowInExplorer(relativeFilePath, rootFolderName) {
 
                 if (chrome.runtime.lastError) {
                     console.error("Native messaging error:", chrome.runtime.lastError);
-                    alert("Could not connect to Native Explorer. Please run 'install_host.py' in the extension folder first!");
+                    alert("The Show in Folder helper did not answer. Please turn on Show in Folder in Settings again.");
                     return;
                 }
 
@@ -2702,21 +2768,35 @@ async function saveAnnotationText(text) {
 document.addEventListener('DOMContentLoaded', async () => {
     const data = await loadStorage();
     
+    // About: shown at every start until "Don't show again", and from the sidebar
+    const aboutDialog = document.getElementById('about-dialog');
+    const showAbout = () => {
+        document.getElementById('btn-hide-about').classList.toggle('hidden', !!state.settings.aboutHidden);
+        aboutDialog.showModal();
+    };
+    document.getElementById('btn-about').addEventListener('click', showAbout);
+    document.getElementById('btn-close-about').addEventListener('click', () => aboutDialog.close());
+    document.getElementById('btn-hide-about').addEventListener('click', () => {
+        state.settings.aboutHidden = true;
+        saveSettings();
+        aboutDialog.close();
+    });
+    if (!state.settings.aboutHidden) showAbout();
+    
     // Apply Keep Awake on startup
     applyKeepAwake();
 
     // Listen for incoming recipes from context menu / background
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.action === "import_recipe") {
+            sendResponse({ received: true });
             handleIncomingRecipe(message.title, message.url, message.html);
         }
     });
 
     // Ready signal to retrieve any pending recipes from the background script
-    chrome.runtime.sendMessage({ action: "popup_ready" }, (response) => {
-        if (response && response.pendingRecipe) {
-            handleIncomingRecipe(response.pendingRecipe.title, response.pendingRecipe.url, response.pendingRecipe.html);
-        }
+    chrome.runtime.sendMessage({ action: "popup_ready" }, async (response) => {
+        for (const r of response?.pendingRecipes || []) await handleIncomingRecipe(r.title, r.url, r.html);
     });
     
     // Theme
@@ -2784,28 +2864,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (folderSelect) folderSelect.value = e.target.value;
     });
     
-    // Indexing Prompt Handlers
-    const elBtnPromptYes = document.getElementById('btn-prompt-yes');
-    if (elBtnPromptYes) elBtnPromptYes.addEventListener('click', () => {
-        state.settings.firstLoadCompleted = true;
-        saveSettings();
-        document.getElementById('indexing-prompt').classList.add('hidden');
-        processQueue();
-    });
-    
-    const elBtnPromptNo = document.getElementById('btn-prompt-no');
-    
-    if (elBtnPromptNo) elBtnPromptNo.addEventListener('click', () => {
-        state.settings.firstLoadCompleted = true;
-        saveSettings();
-        document.getElementById('indexing-prompt').classList.add('hidden');
-    });
-    
     // Indexing Banner Handlers
     const elBtnIndexingStop = document.getElementById('btn-indexing-stop');
     if (elBtnIndexingStop) elBtnIndexingStop.addEventListener('click', () => {
         indexingCancelled = true;
-        isProcessingThumbnails = false;
         document.getElementById('btn-indexing-stop').classList.add('hidden');
         document.getElementById('btn-indexing-resume').classList.remove('hidden');
         document.getElementById('btn-indexing-dismiss').classList.remove('hidden');
@@ -2815,10 +2877,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     if (elBtnIndexingResume) elBtnIndexingResume.addEventListener('click', () => {
         indexingCancelled = false;
-        isProcessingThumbnails = true;
         document.getElementById('btn-indexing-stop').classList.remove('hidden');
         document.getElementById('btn-indexing-resume').classList.add('hidden');
         document.getElementById('btn-indexing-dismiss').classList.add('hidden');
+        updateProgressUI();
         processQueue();
     });
     
@@ -2839,7 +2901,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     const elBtnScanNew = document.getElementById('btn-scan-new');
     if (elBtnScanNew) elBtnScanNew.addEventListener('click', () => {
-        scanDirectory();
+        // Firefox only sees new files when the folder is chosen again
+        if (FOLDER_IS_WRITABLE) scanDirectory(); else selectFolder();
     });
     
     document.querySelectorAll('.theme-select-control').forEach(el => {
@@ -2990,19 +3053,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!label || !state.viewer.activeFile) return;
 
             const path = state.viewer.activeFile.path;
-            const type = state.viewer.activeFile.type;
-
-            let posData = {};
-            let posDesc = "";
-
-            if (type === 'pdf') {
-                posData = { page: state.viewer.pageNum };
-                posDesc = `Pg ${state.viewer.pageNum}`;
-            } else {
-                const container = document.getElementById('viewer-canvas-container');
-                posData = { scroll: container.scrollTop };
-                posDesc = `Scroll ${Math.round(container.scrollTop)}px`;
-            }
+            const { posData, posDesc } = currentPosition();
 
             if (!state.metadata.bookmarks[path]) state.metadata.bookmarks[path] = [];
             state.metadata.bookmarks[path].push({ label, posData, posDesc, isAnnotation: true });
@@ -3186,7 +3237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Data Sync
     const elBtnExportData = document.getElementById('btn-export-data');
     if (elBtnExportData) elBtnExportData.addEventListener('click', () => {
-        const dataStr = JSON.stringify(state.metadata, null, 2);
+        const dataStr = JSON.stringify(buildBackup(), null, 2);
         const blob = new Blob([dataStr], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -3206,32 +3257,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     if (elImportDataInput) elImportDataInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
-        if(!file) return;
-        const reader = new FileReader();
-        const statusMsg = document.getElementById('import-status');
-        reader.onload = (ev) => {
-            try {
-                const imported = JSON.parse(ev.target.result);
-                state.metadata = imported;
-                if (!state.metadata.annotations) state.metadata.annotations = {};
-                saveMetadata();
-                renderApp();
-                if (statusMsg) {
-                    statusMsg.textContent = "Data imported successfully!";
-                    statusMsg.className = "status-message success";
-                } else {
-                    alert("Data imported successfully!");
-                }
-            } catch(err) {
-                if (statusMsg) {
-                    statusMsg.textContent = "Invalid JSON file.";
-                    statusMsg.className = "status-message error";
-                } else {
-                    alert("Invalid JSON file.");
-                }
-            }
-        };
-        reader.readAsText(file);
+        if (file) importBackupFile(file).finally(() => { e.target.value = ''; }); // so the same file can be chosen again
     });
     
     const elBtnClearData = document.getElementById('btn-clear-data');
@@ -3239,6 +3265,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (elBtnClearData) elBtnClearData.addEventListener('click', () => {
         if(confirm("Are you sure you want to delete all tags, ratings, bookmarks, and annotations? This cannot be undone.")) {
             state.metadata = { tags: {}, ratings: {}, bookmarks: {}, annotations: {} };
+            lastPages = {};
+            chrome.storage.local.set({ lastPages });
             saveMetadata();
             renderApp();
         }
@@ -3274,19 +3302,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const btnSidebarTimerStop = document.getElementById('btn-sidebar-timer-stop');
     if (btnSidebarTimerStop) btnSidebarTimerStop.addEventListener('click', resetTimer);
-
-    // Show in Folder button listener
-    const btnShowExplorer = document.getElementById('btn-show-explorer');
-    if (btnShowExplorer) {
-        btnShowExplorer.addEventListener('click', async () => {
-            if (!state.viewer.activeFile) return;
-            
-            const relativeFilePath = state.viewer.activeFile.path;
-            const rootFolderName = state.directoryHandle ? state.directoryHandle.name : "";
-            
-            await triggerShowInExplorer(relativeFilePath, rootFolderName);
-        });
-    }
 
     // Delete Recipe button listener
     const btnDeleteRecipe = document.getElementById('btn-delete-recipe');
@@ -4023,6 +4038,193 @@ function createAccordion(id, title, content) {
 }
 
 let autoBackupTimeout = null;
+// Stays false until a scan has had the chance to restore an existing backup,
+// so that an empty new profile can never overwrite a good backup file.
+let backupReady = false;
+
+const BACKUP_APP = 'kitchenvault';
+const BACKUP_FILE = 'kitchenvault_backup.json';
+const BACKUP_SECTIONS = ['tags', 'ratings', 'bookmarks', 'annotations', 'shoppingLists'];
+
+function isPlainObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function hasMetadata() {
+    return BACKUP_SECTIONS.some(key => Object.keys(state.metadata[key] || {}).length > 0);
+}
+
+/** Everything a backup contains. The sections stay at the top level so older backups still fit. */
+function buildBackup() {
+    const backup = { app: BACKUP_APP };
+    BACKUP_SECTIONS.forEach(key => { backup[key] = state.metadata[key] || {}; });
+    backup.tagLibrary = state.tagLibrary;
+    return backup;
+}
+
+/** Check a backup and return its contents. Throws, without changing anything, if it does not fit. */
+function readBackup(text) {
+    const fail = () => { throw new Error('This is not a Kitchen Vault backup. Nothing was changed.'); };
+    let data;
+    try { data = JSON.parse(text); } catch (e) { fail(); }
+    if (!isPlainObject(data)) fail();
+    if (data.app !== undefined && data.app !== BACKUP_APP) fail();
+    if (!BACKUP_SECTIONS.some(key => key in data)) fail();
+
+    const entryIsValid = {
+        tags: value => Array.isArray(value) && value.every(tag => typeof tag === 'string'),
+        bookmarks: value => Array.isArray(value) && value.every(isPlainObject),
+        ratings: value => Number.isFinite(Number(value)),
+        annotations: isPlainObject,
+        shoppingLists: Array.isArray
+    };
+    const metadata = {};
+    BACKUP_SECTIONS.forEach(key => {
+        const section = data[key] === undefined ? {} : data[key];
+        if (!isPlainObject(section)) fail();
+        if (entryIsValid[key] && !Object.values(section).every(value => entryIsValid[key](value))) fail();
+        metadata[key] = section;
+    });
+
+    let tagLibrary = null; // older backups have none
+    if (data.tagLibrary !== undefined) {
+        if (!Array.isArray(data.tagLibrary) || !data.tagLibrary.every(tag => isPlainObject(tag) && typeof tag.label === 'string' && typeof tag.color === 'string')) fail();
+        tagLibrary = data.tagLibrary;
+    }
+    return { metadata, tagLibrary };
+}
+
+async function applyBackup(backup) {
+    state.metadata = backup.metadata;
+    if (backup.tagLibrary) {
+        state.tagLibrary = backup.tagLibrary;
+        await saveTagLibrary();
+    }
+    await saveMetadata();
+}
+
+async function writeLibraryFile(name, text, folder = state.directoryHandle) {
+    const fileHandle = await folder.getFileHandle(name, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(text);
+    await writable.close();
+}
+
+function backupTimestamp() {
+    const d = new Date();
+    const two = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+}
+
+/** Keep a dated copy of the current data in the library folder. Returns its name, or null if it could not be saved. */
+async function saveCopyBeforeImport() {
+    if (!state.directoryHandle) return null;
+    try {
+        if (await state.directoryHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') return null;
+        const name = `kitchenvault_before_import_${backupTimestamp()}.json`;
+        await writeLibraryFile(name, JSON.stringify(buildBackup(), null, 2));
+        return name;
+    } catch (e) {
+        console.error("Failed to save a copy before importing:", e);
+        return null;
+    }
+}
+
+/** Bring back the data from the library's backup when this browser has none. */
+async function restoreFromLibraryBackup() {
+    let text;
+    try {
+        const fileHandle = await state.directoryHandle.getFileHandle(BACKUP_FILE, { create: false });
+        text = await (await fileHandle.getFile()).text();
+    } catch (e) {
+        return; // no backup yet
+    }
+    try {
+        await applyBackup(readBackup(text));
+        console.log("Automatically restored metadata from " + BACKUP_FILE);
+    } catch (e) {
+        // Keep the damaged file under another name before the next backup replaces it
+        console.warn("The backup could not be read:", e);
+        if (!FOLDER_IS_WRITABLE) return; // nothing will replace it
+        try {
+            await writeLibraryFile(`kitchenvault_backup_unreadable_${backupTimestamp()}.json`, text);
+        } catch (err) {
+            console.error("Failed to keep the unreadable backup:", err);
+        }
+    }
+}
+
+// Each library folder keeps its own data in its own backup. True while another
+// folder is being opened and this browser still has the data of the last one.
+let enteringOtherLibrary = false;
+let lastLibraryIsSaved = false;
+
+/** Before another folder is opened, save the data of the open one into its backup. */
+async function leaveLibrary(nextFolder) {
+    if (!FOLDER_IS_WRITABLE) return; // nothing is written into folders, so nothing can be replaced
+    const folder = state.directoryHandle || await loadHandle();
+    if (!folder || await folder.isSameEntry(nextFolder)) return;
+    const wasReady = backupReady && folder === state.directoryHandle;
+    backupReady = false; // no automatic backup until the other folder's own backup has been read
+    enteringOtherLibrary = true;
+    lastLibraryIsSaved = false;
+    try {
+        if (!wasReady || await folder.queryPermission({ mode: 'readwrite' }) !== 'granted') return;
+        await writeLibraryFile(BACKUP_FILE, JSON.stringify(buildBackup(), null, 2), folder);
+        lastLibraryIsSaved = true;
+    } catch (e) {
+        console.warn("The last library could not be saved into its own folder:", e);
+    }
+}
+
+/** Use the backup of the folder that was just opened. Without one, the current data stays. */
+async function switchToLibraryBackup() {
+    try {
+        await state.directoryHandle.getFileHandle(BACKUP_FILE, { create: false });
+    } catch (e) {
+        return; // this folder has no data of its own yet
+    }
+    if (!lastLibraryIsSaved) {
+        await writeLibraryFile(`kitchenvault_before_switch_${backupTimestamp()}.json`, JSON.stringify(buildBackup(), null, 2));
+    }
+    const tags = state.tagLibrary;
+    await restoreFromLibraryBackup();
+    // Tags made in the last library stay available
+    const missing = tags.filter(tag => !state.tagLibrary.some(t => t.label === tag.label));
+    if (missing.length) {
+        state.tagLibrary = [...state.tagLibrary, ...missing];
+        await saveTagLibrary();
+    }
+}
+
+async function importBackupFile(file) {
+    const statusMsg = document.getElementById('import-status');
+    const show = (message, type) => {
+        if (statusMsg) {
+            statusMsg.textContent = message;
+            statusMsg.className = 'status-message ' + type;
+        } else {
+            alert(message);
+        }
+    };
+    try {
+        const backup = readBackup(await file.text());
+        let copyName = null;
+        if (hasMetadata()) {
+            copyName = await saveCopyBeforeImport();
+            if (!copyName && !confirm("Importing replaces your current data, and a copy of it could not be saved first. Import anyway?")) {
+                show("Import cancelled. Nothing was changed.", "info");
+                return;
+            }
+        }
+        if (state.viewer.activeFile) closeViewer();
+        await applyBackup(backup);
+        renderApp();
+        show(copyName ? `Data imported. Your previous data is in ${copyName} in your ${FOLDER_IS_WRITABLE ? 'library folder' : 'downloads'}.` : "Data imported successfully.", "success");
+    } catch (err) {
+        show(err.message, "error");
+    }
+}
 
 function scheduleAutoBackup() {
     if (autoBackupTimeout) {
@@ -4032,23 +4234,13 @@ function scheduleAutoBackup() {
 }
 
 async function runAutoBackup() {
-    if (!state.directoryHandle) return;
+    if (!FOLDER_IS_WRITABLE || !state.directoryHandle || !backupReady) return;
+    const folder = state.directoryHandle;
     try {
-        const permission = await state.directoryHandle.queryPermission({ mode: 'readwrite' });
-        if (permission !== 'granted') return;
-
-        const backupData = {
-            tags: state.metadata.tags || {},
-            ratings: state.metadata.ratings || {},
-            bookmarks: state.metadata.bookmarks || {},
-            annotations: state.metadata.annotations || {}
-        };
-
-        const fileHandle = await state.directoryHandle.getFileHandle('kitchenvault_backup.json', { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(JSON.stringify(backupData, null, 2));
-        await writable.close();
-        console.log("Auto-backup saved to kitchenvault_backup.json successfully!");
+        const permission = await folder.queryPermission({ mode: 'readwrite' });
+        if (permission !== 'granted' || folder !== state.directoryHandle || !backupReady) return;
+        await writeLibraryFile(BACKUP_FILE, JSON.stringify(buildBackup(), null, 2), folder);
+        console.log("Auto-backup saved to " + BACKUP_FILE);
     } catch (e) {
         console.error("Failed to save automatic backup:", e);
     }
@@ -4083,7 +4275,7 @@ async function detectPlatform() {
     return null;
 }
 
-function showStatus(msg, type) {
+function showHelperStatus(msg, type) {
     let statusEl = document.getElementById('show-in-folder-status');
     if (!statusEl) {
         statusEl = document.createElement('div');
@@ -4129,7 +4321,7 @@ function showHelperConsentModal(onConfirm) {
             <ul>
                 <li>Downloads one file from Kitchen Vault's GitHub page</li>
                 <li>Saves it inside your recipe vault folder (in a hidden .kv subfolder)</li>
-                <li>Registers itself with Chrome so the two can talk</li>
+                <li>Registers itself with Chrome and Edge so they can talk to it</li>
                 <li>Opens your file manager when you click "Show in Folder"</li>
             </ul>
             <p>It does NOT:</p>
@@ -4186,8 +4378,8 @@ function showRegistrationModal(platform) {
     modal.innerHTML = `
         <div class="modal-title">One last step</div>
         <div class="modal-body">
-            <p>The helper was downloaded successfully. To finish setup, you need to run it once so it can register with Chrome.</p>
-            <p>Click the button below — your browser will download a tiny setup file. Open it to complete the installation. You only need to do this once.</p>
+            <p>The helper was downloaded successfully. To finish setup, you need to run it once so your browser can find it.</p>
+            <p>Click the button below and your browser will download a tiny setup file. Open it to finish. You only need to do this once for Chrome and Edge together.</p>
         </div>
         <div class="modal-actions">
             <button class="btn-cancel">Close</button>
@@ -4205,6 +4397,7 @@ function showRegistrationModal(platform) {
     shadow.querySelector('.btn-primary').addEventListener('click', () => {
         dismiss();
         triggerRegistrationDownload(platform, state.settings.resolvedAbsolutePath);
+        waitForHelper();
     });
 }
 
@@ -4213,11 +4406,31 @@ function triggerRegistrationDownload(platform, absolutePath) {
     let filename = "";
 
     if (platform.os === 'windows') {
-        let exePath = "%~dp0kitchenvault_host_windows.exe";
-        if (absolutePath) {
-            exePath = absolutePath + "\\.kv\\kitchenvault_host_windows.exe";
-        }
-        scriptContent = `@echo off\r\n"${exePath}" --install\r\necho Done! You can close this window.\r\npause\r\n`;
+        // The page never learns where the library is, so the setup file looks for it and asks if it is not found
+        const safe = s => s.replace(/%/g, '%%');
+        const inLibrary = '\\' + safe(state.directoryHandle.name) + '\\.kv\\kitchenvault_host_windows.exe';
+        scriptContent = [
+            '@echo off',
+            'chcp 65001 >nul',
+            'setlocal DisableDelayedExpansion',
+            'set "HELPER="',
+            `if exist "${safe(absolutePath || '')}\\.kv\\kitchenvault_host_windows.exe" set "HELPER=${safe(absolutePath || '')}\\.kv\\kitchenvault_host_windows.exe"`,
+            'if defined HELPER goto run',
+            'echo Looking for your recipe folder. This can take a few minutes.',
+            `for /f "delims=" %%F in ('dir /s /b /a-d ${['OneDrive', 'Documents', 'Desktop', 'Downloads'].map(d => `"%USERPROFILE%\\${d}\\kitchenvault_host_windows.exe"`).join(' ')} 2^>nul ^| findstr /i /e /l /c:"${inLibrary.replace(/\\/g, '\\\\')}"') do set "HELPER=%%F"`,
+            'if defined HELPER goto run',
+            `for /f "delims=" %%F in ('dir /s /b /a-d "%USERPROFILE%\\kitchenvault_host_windows.exe" 2^>nul ^| findstr /i /e /l /c:"${inLibrary.replace(/\\/g, '\\\\')}"') do set "HELPER=%%F"`,
+            'if defined HELPER goto run',
+            'set /p "LIBRARY=Paste the full path of your recipe folder and press Enter: "',
+            'set "HELPER=%LIBRARY:"=%\\.kv\\kitchenvault_host_windows.exe"',
+            'if not exist "%HELPER%" echo The helper was not found there. Nothing was changed.& goto end',
+            ':run',
+            '"%HELPER%" --install',
+            'if errorlevel 1 (echo The setup did not work.) else (echo Done. You can close this window and go back to Kitchen Vault.)',
+            ':end',
+            'if not defined KV_TEST pause',
+            ''
+        ].join('\r\n');
         filename = "install_kitchenvault_helper.bat";
     } else {
         let exePath = "$DIR/kitchenvault_host_mac";
@@ -4248,19 +4461,19 @@ async function promptUserToRegister(platform, kvFolder) {
 async function installShowInFolderHelper() {
     const platform = await detectPlatform();
     if (!platform) {
-        showStatus('Your operating system was not recognized.', 'error');
+        showHelperStatus('Your operating system was not recognized.', 'error');
         return false;
     }
 
     try {
         if (!state.directoryHandle) {
-            showStatus('Please select a folder first.', 'error');
+            showHelperStatus('Please select a folder first.', 'error');
             return false;
         }
 
         const kvFolder = await state.directoryHandle.getDirectoryHandle('.kv', { create: true });
         
-        showStatus('Downloading helper from GitHub...', 'info');
+        showHelperStatus('Downloading helper from GitHub...', 'info');
         
         let fileExists = false;
         try {
@@ -4281,19 +4494,51 @@ async function installShowInFolderHelper() {
                 console.log(`Downloaded ${platform.filename} successfully.`);
             } catch (err) {
                 console.error("Download failed:", err);
-                showStatus('Download failed: ' + err.message, 'error');
+                showHelperStatus('Download failed: ' + err.message, 'error');
                 return false;
             }
         }
 
-        showStatus('Helper downloaded successfully!', 'success');
+        showHelperStatus('Helper downloaded successfully!', 'success');
         await promptUserToRegister(platform, kvFolder);
         return true;
 
     } catch (err) {
-        showStatus('Helper install failed: ' + err.message, 'error');
+        showHelperStatus('Helper install failed: ' + err.message, 'error');
         return false;
     }
+}
+
+/** True when the helper is registered and answers. */
+function helperAnswers() {
+    return new Promise(resolve => {
+        setTimeout(() => resolve(false), 5000);
+        chrome.runtime.sendNativeMessage('kitchenvault_host', { action: 'ping' }, (response) => {
+            resolve(!chrome.runtime.lastError && response?.status === 'ok');
+        });
+    });
+}
+
+function enableShowInFolder() {
+    state.settings.showInFolderEnabled = true;
+    saveSettings();
+    document.getElementById('setting-show-in-folder').checked = true;
+    document.getElementById('text-setting-show-in-folder').textContent = 'Show in Folder';
+    document.getElementById('btn-show-explorer').style.display = 'inline-block';
+    showHelperStatus('Ready. Open a recipe to use it.', 'info');
+}
+
+/** Turn the setting on by itself once the setup file has been run. */
+async function waitForHelper() {
+    showHelperStatus('Waiting for you to open the setup file...', 'info');
+    for (let i = 0; i < 150; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        if (await helperAnswers()) {
+            enableShowInFolder();
+            return;
+        }
+    }
+    showHelperStatus('The setup was not finished. Turn this on again to retry.', 'error');
 }
 
 async function checkHelperStatus() {
@@ -4301,11 +4546,12 @@ async function checkHelperStatus() {
     const labelText = document.getElementById('text-setting-show-in-folder');
     const btnShowExplorer = document.getElementById('btn-show-explorer');
 
-    if (!state.directoryHandle || !toggle) return;
+    if (!FOLDER_IS_WRITABLE || !state.directoryHandle || !toggle) return;
     
-    let binaryExists = false;
+    const registered = await helperAnswers();
+    let binaryExists = registered;
     const platform = await detectPlatform();
-    if (platform) {
+    if (platform && !registered) {
         try {
             const kvFolder = await state.directoryHandle.getDirectoryHandle('.kv');
             await kvFolder.getFileHandle(platform.filename);
@@ -4315,17 +4561,16 @@ async function checkHelperStatus() {
 
     if (binaryExists) {
         toggle.disabled = false;
-        labelText.textContent = "Show in Folder (Helper available)";
+        labelText.textContent = "Show in Folder";
         
-        chrome.runtime.sendNativeMessage('kitchenvault_host', { action: 'ping' }, (response) => {
-            if (chrome.runtime.lastError || !response || response.status !== 'ok') {
-                showStatus("Helper found but not registered. Please toggle to setup.", 'error');
+            if (!registered) {
+                showHelperStatus("The helper still needs to be set up. Turn this on to start.", 'error');
                 state.settings.showInFolderEnabled = false;
                 saveSettings();
                 toggle.checked = false;
                 if (btnShowExplorer) btnShowExplorer.style.display = 'none';
             } else {
-                showStatus("", '');
+                showHelperStatus("", '');
                 if (state.settings.showInFolderEnabled) {
                     toggle.checked = true;
                     if (btnShowExplorer) btnShowExplorer.style.display = 'inline-block';
@@ -4334,11 +4579,10 @@ async function checkHelperStatus() {
                     if (btnShowExplorer) btnShowExplorer.style.display = 'none';
                 }
             }
-        });
     } else {
         toggle.checked = false;
         toggle.disabled = false;
-        labelText.textContent = "Requires helper — click to set up";
+        labelText.textContent = "Show in Folder (needs a small helper)";
         if (btnShowExplorer) btnShowExplorer.style.display = 'none';
         state.settings.showInFolderEnabled = false;
         saveSettings();
@@ -4351,14 +4595,12 @@ document.addEventListener('DOMContentLoaded', () => {
         toggle.addEventListener('change', async (e) => {
             if (e.target.checked) {
                 e.target.checked = false; 
-                showHelperConsentModal(async () => {
-                    const success = await installShowInFolderHelper();
-                    if (success) {
-                        state.settings.showInFolderEnabled = true;
-                        saveSettings();
-                        checkHelperStatus();
-                    }
-                });
+                // Already set up, for example from another browser
+                if (await helperAnswers()) {
+                    enableShowInFolder();
+                    return;
+                }
+                showHelperConsentModal(installShowInFolderHelper);
             } else {
                 state.settings.showInFolderEnabled = false;
                 saveSettings();
@@ -4369,26 +4611,10 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const btnShowExplorer = document.getElementById('btn-show-explorer');
     if (btnShowExplorer) {
-        const newBtn = btnShowExplorer.cloneNode(true);
-        btnShowExplorer.parentNode.replaceChild(newBtn, btnShowExplorer);
-        
-        newBtn.addEventListener('click', async () => {
-            if (!state.viewer.activeFile) return;
+        btnShowExplorer.addEventListener('click', () => {
+            if (!state.viewer.activeFile || !state.directoryHandle) return;
             if (!state.settings.showInFolderEnabled) return;
-            
-            const relativeFilePath = state.viewer.activeFile.path;
-            const fullPath = state.settings.resolvedAbsolutePath 
-                ? state.settings.resolvedAbsolutePath + (state.settings.resolvedAbsolutePath.includes('\\') ? '\\' : '/') + relativeFilePath
-                : relativeFilePath;
-            
-            chrome.runtime.sendNativeMessage('kitchenvault_host', { 
-                action: 'open_in_folder', 
-                path: fullPath
-            }, (response) => {
-                if (chrome.runtime.lastError) {
-                    console.error("Native error:", chrome.runtime.lastError);
-                }
-            });
+            triggerShowInExplorer(state.viewer.activeFile.path, state.directoryHandle.name);
         });
     }
 });
@@ -4396,7 +4622,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const originalScanDirectoryForHelper = scanDirectory;
 scanDirectory = async function() {
     await originalScanDirectoryForHelper();
-    await checkHelperStatus();
+    checkHelperStatus(); // the library does not wait for the helper
 };
 
 // ============================================================

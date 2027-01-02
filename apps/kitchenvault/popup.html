@@ -118,8 +118,9 @@
           </div>
         </div>
         
-        <!-- Support Link -->
+        <!-- About and support links -->
         <div class="sidebar-support-link">
+          <button id="btn-about" class="about-link">About Kitchen Vault</button>
           <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" width="14" height="14"
                  stroke="currentColor" stroke-width="2" fill="none"
@@ -135,21 +136,6 @@
       <!-- RIGHT: BREADCRUMBS + GRID -->
       <div id="content-area">
         <nav id="breadcrumbs"></nav>
-
-        <!-- INDEXING PROMPT — shown inline ABOVE the grid, not instead of it -->
-        <div id="indexing-prompt" class="hidden">
-          <div class="prompt-box">
-            <p><strong>Welcome to Kitchen Vault!</strong></p>
-            <p id="prompt-file-count"></p>
-            <p>Would you like to generate thumbnail previews?<br>
-               This takes a few minutes but makes browsing much more visual. You can stop at any time.</p>
-            <div class="prompt-actions">
-              <button id="btn-prompt-yes" class="btn btn-primary">Yes, generate previews</button>
-              <button id="btn-prompt-no" class="btn btn-ghost">Skip for now</button>
-            </div>
-            <p class="prompt-note">You can always start this later from Settings.</p>
-          </div>
-        </div>
 
         <!-- INDEXING PROGRESS BANNER -->
         <div id="indexing-banner" class="hidden">
@@ -238,6 +224,12 @@
         <span>/ <span id="page-count">1</span></span>
         <button id="btn-next-page">▶</button>
       </div>
+      <button id="btn-toggle-contents" class="btn btn-secondary hidden" title="Contents" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+        </svg>
+        Contents
+      </button>
       <div class="control-divider hidden" id="viewer-control-divider"></div>
       <div id="zoom-controls">
         <button id="btn-zoom-out">−</button>
@@ -373,10 +365,16 @@
         <div style="font-size:10px; color:var(--color-text-faint); line-height:1.3;">Data sourced from King Arthur Baking's Ingredient Weight Chart.</div>
       </div>
     </div>
-    <div id="viewer-canvas-container">
-      <canvas id="pdf-canvas" class="hidden"></canvas>
-      <img id="image-view" class="hidden" alt="Recipe preview">
-      <iframe id="html-view" class="hidden"></iframe>
+    <div id="viewer-body">
+      <aside id="contents-panel" class="hidden" aria-label="Contents">
+        <input type="text" id="contents-find" class="hidden" placeholder="Find in contents..." aria-label="Find in contents" autocomplete="off">
+        <div id="contents-list"></div>
+      </aside>
+      <div id="viewer-canvas-container">
+        <canvas id="pdf-canvas" class="hidden"></canvas>
+        <img id="image-view" class="hidden" alt="Recipe preview">
+        <iframe id="html-view" class="hidden"></iframe>
+      </div>
     </div>
     <div id="bookmarks-section">
       <button id="btn-add-bookmark" class="btn btn-secondary">+ Add Bookmark</button>
@@ -628,6 +626,33 @@
   <script src="conversionData.js"></script>
   <script src="fuse.js"></script>
   <script src="pdf.min.js"></script>
+  <!-- ABOUT — shown at every start until "Don't show again", and from the sidebar -->
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About Kitchen Vault</h2>
+    <p>I made Kitchen Vault as a light version to view and organize your recipes on your computer. You can save recipes from the web, use tags to sort them, and set bookmarks to get back to where you left off.</p>
+    <p>The full desktop version, <strong>KitchenKeeper</strong>, is free too and has more to offer.</p>
+    <h3>What the full version adds</h3>
+    <ul>
+      <li>Handles Word documents (DOCX) and e-books (EPUB), next to PDFs and pictures</li>
+      <li>Saves web recipes with their pictures, to use offline</li>
+      <li>Takes recipes from Instagram and YouTube descriptions</li>
+      <li>Cooking view with large steps, any number of servings and several timers</li>
+      <li>Half, double or triple a recipe, with US and metric measures</li>
+      <li>Write your own recipes, and make a cookbook as a PDF or EPUB</li>
+      <li>Stars, tags and a note for each recipe inside a book</li>
+      <li>Searches ingredients and text, and finds recipes for what you have</li>
+      <li>Highlights and notes on the page</li>
+    </ul>
+    <p class="about-coffee">If you like my work, consider <a href="https://buymeacoffee.com/gaidamarcel" target="_blank" rel="noopener noreferrer">buying me a coffee</a>.</p>
+    <div class="about-actions">
+      <button id="btn-hide-about" class="btn btn-secondary">Don't show again</button>
+      <a class="btn btn-secondary" href="https://github.com/marcel-gaida/five_sugar/releases" target="_blank" rel="noopener noreferrer">Get KitchenKeeper on GitHub</a>
+      <button id="btn-close-about" class="btn btn-primary" autofocus>Continue</button>
+    </div>
+  </dialog>
+
+  <script src="folder-access.js"></script>
+  <script src="contents.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

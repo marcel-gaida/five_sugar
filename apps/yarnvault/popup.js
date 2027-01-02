@@ -47,7 +47,7 @@ const state = {
         viewMode: 'grid',
         cardSize: 160,
         theme: 'light',
-        firstLoadCompleted: false
+        aboutHidden: false
     },
     searchQuery: '',
     filters: { type: 'all', rating: '0' },
@@ -92,6 +92,7 @@ if (typeof pdfjsLib !== 'undefined') {
 async function loadStorage() {
     return new Promise((resolve) => {
         chrome.storage.local.get(null, (data) => {
+            lastPages = data.lastPages || {};
             if (data.metadata) state.metadata = data.metadata;
             // Migration for stitchCounts & stitchRounds to rowCounts & rowRounds
             if (state.metadata.stitchCounts) {
@@ -128,9 +129,20 @@ async function saveMetadata() {
 
 /** Save Tag Library function. */
 async function saveTagLibrary() {
+    scheduleAutoBackup();
     return new Promise((resolve) => {
         chrome.storage.local.set({ tagLibrary: state.tagLibrary }, resolve);
     });
+}
+
+/** Where each PDF was left. Kept apart from the metadata, because it is not part of a backup. */
+let lastPages = {};
+function rememberPage() {
+    const path = state.viewer.activeFile?.path;
+    if (!path || (lastPages[path] || 1) === state.viewer.pageNum) return;
+    if (state.viewer.pageNum > 1) lastPages[path] = state.viewer.pageNum;
+    else delete lastPages[path];
+    chrome.storage.local.set({ lastPages });
 }
 
 /** Save Settings function. */
@@ -170,6 +182,7 @@ function txComplete(tx) {
 
 /** Save Handle function. */
 async function saveHandle(handle) {
+    if (!FOLDER_IS_WRITABLE) return; // Firefox cannot keep a folder
     const db = await openDB();
     const tx = db.transaction('handles', 'readwrite');
     tx.objectStore('handles').put(handle, 'rootDir');
@@ -223,6 +236,7 @@ async function clearThumbnailCache() {
 async function selectFolder() {
     try {
         const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        await leaveLibrary(handle);
         state.directoryHandle = handle;
         chrome.storage.local.set({ prevFolderName: handle.name });
         await saveHandle(handle);
@@ -272,32 +286,13 @@ async function scanDirectory() {
             console.warn("Failed to initialize or query thumbnails database:", dbErr);
         }
         
+        backupReady = false;
         await traverse(state.directoryHandle, state.directoryHandle.name, 0);
         
-        // Check if metadata is empty and attempt auto-recovery from local backup file
-        const isEmpty = !state.metadata.tags || (
-            Object.keys(state.metadata.tags).length === 0 &&
-            Object.keys(state.metadata.ratings || {}).length === 0 &&
-            Object.keys(state.metadata.bookmarks || {}).length === 0
-        );
-
-        if (isEmpty) {
-            try {
-                const fileHandle = await state.directoryHandle.getFileHandle('yarnvault_backup.json', { create: false });
-                const file = await fileHandle.getFile();
-                const text = await file.text();
-                const imported = JSON.parse(text);
-                if (imported) {
-                    state.metadata.tags = imported.tags || {};
-                    state.metadata.ratings = imported.ratings || {};
-                    state.metadata.bookmarks = imported.bookmarks || {};
-                    await saveMetadata();
-                    console.log("Automatically restored metadata from yarnvault_backup.json!");
-                }
-            } catch (e) {
-                // Ignore error if backup file doesn't exist
-            }
-        }
+        if (!hasMetadata()) await restoreFromLibraryBackup();
+        else if (enteringOtherLibrary) await switchToLibraryBackup();
+        enteringOtherLibrary = false;
+        backupReady = true;
         
         state.currentPath = state.directoryHandle.name; // start at root
         scanComplete = true;
@@ -305,15 +300,7 @@ async function scanDirectory() {
         showAppShell();
         renderApp();
         scheduleAutoBackup();
-        // Show indexing prompt if first time
-        if (!state.settings.firstLoadCompleted) {
-            const promptEl = document.getElementById('indexing-prompt');
-            const countEl = document.getElementById('prompt-file-count');
-            if (promptEl) promptEl.classList.remove('hidden');
-            if (countEl) countEl.textContent = 'Found ' + state.files.length + ' patterns.';
-        } else if (state.settings.showThumbnails) {
-            setupLazyThumbnails(state.files);
-        }
+        setupLazyThumbnails(state.files);
     } catch (err) {
         console.error("Error scanning directory:", err);
         alert("Failed to read directory. Please try selecting it again.");
@@ -423,8 +410,9 @@ function getFilteredFiles() {
             return matchName || matchPath || matchTags;
         });
     } else {
-        // Current folder only
-        files = files.filter(f => f.parentPath === state.currentPath);
+        // The main folder shows everything, a subfolder only its own files
+        const isRoot = state.directoryHandle && state.currentPath === state.directoryHandle.name;
+        if (!isRoot) files = files.filter(f => f.parentPath === state.currentPath);
     }
     
     // Apply type filter
@@ -454,8 +442,9 @@ function getFilteredFiles() {
             (state.metadata.ratings[b.path] || 0) - (state.metadata.ratings[a.path] || 0)
         );
     } else if (sortBy === 'rating-asc') {
+        // Files without a rating come last
         files.sort((a, b) =>
-            (state.metadata.ratings[a.path] || 0) - (state.metadata.ratings[b.path] || 0)
+            (state.metadata.ratings[a.path] || 6) - (state.metadata.ratings[b.path] || 6)
         );
     }
     
@@ -836,6 +825,7 @@ async function openViewer(fileObj) {
     renderViewerHeader();
     renderViewerTags();
     renderBookmarks();
+    resetContents();
     
     document.getElementById('pdf-controls').classList.add('hidden');
     document.getElementById('viewer-control-divider').classList.add('hidden');
@@ -855,9 +845,10 @@ async function openViewer(fileObj) {
             const loadingTask = pdfjsLib.getDocument({data: new Uint8Array(arrayBuffer)});
             state.viewer.pdfDoc = await loadingTask.promise;
             document.getElementById('page-count').textContent = state.viewer.pdfDoc.numPages;
-            state.viewer.pageNum = 1;
+            state.viewer.pageNum = Math.min(lastPages[fileObj.path] || 1, state.viewer.pdfDoc.numPages);
             document.getElementById('page-num-input').max = state.viewer.pdfDoc.numPages;
-            document.getElementById('page-num-input').value = 1;
+            document.getElementById('page-num-input').value = state.viewer.pageNum;
+            await loadContents(fileObj, state.viewer.pdfDoc);
             await renderPdfPage();
         } else {
             const img = document.getElementById('image-view');
@@ -934,10 +925,15 @@ async function renderPdfPage() {
     const panelWidth = document.getElementById('viewer-canvas-container').clientWidth - 32;
     const unscaledViewport = page.getViewport({ scale: 1.0 });
     const scale = (panelWidth / unscaledViewport.width) * state.viewer.zoom;
-    const viewport = page.getViewport({ scale: scale });
+    const size = page.getViewport({ scale: scale });
+    // Draw with all the pixels of the screen, up to 25 million for large pages
+    const sharpness = Math.max(1, Math.min(window.devicePixelRatio || 1, Math.sqrt(25e6 / (size.width * size.height))));
+    const viewport = page.getViewport({ scale: scale * sharpness });
     
     canvas.width = viewport.width;
     canvas.height = viewport.height;
+    canvas.style.width = size.width + 'px';
+    canvas.style.height = size.height + 'px';
     canvas.classList.remove('hidden');
     
     const renderContext = {
@@ -958,6 +954,8 @@ async function renderPdfPage() {
     
     const pageInput = document.getElementById('page-num-input');
     if (pageInput) pageInput.value = state.viewer.pageNum;
+    rememberPage();
+    markCurrentEntry();
 }
 
 
@@ -987,10 +985,11 @@ async function saveBookmark() {
     
     if (!state.metadata.bookmarks[path]) state.metadata.bookmarks[path] = [];
     
-    const rowCount = state.rowCounter.count;
     const pos = (type === 'pdf') ? state.viewer.pageNum : Math.round(document.getElementById('viewer-canvas-container').scrollTop);
     
-    state.metadata.bookmarks[path].push({ label, posData, posDesc, pos, rowCount });
+    const bookmark = { label, posData, posDesc, pos };
+    if (state.rowCounter.count > 0) bookmark.rowCount = state.rowCounter.count;
+    state.metadata.bookmarks[path].push(bookmark);
     
     saveMetadata();
     renderBookmarks();
@@ -1010,6 +1009,11 @@ window.deleteBookmark = function(idx) {
     renderSidebarBookmarks();
 }
 
+/** The row a bookmark brings back, or null. A bookmark at row 0 only marks a place and leaves the counter alone. */
+function bookmarkRow(b) {
+    return (b.rowCount !== undefined ? b.rowCount : b.stitchCount) || b.roundNum || null;
+}
+
 window.jumpToBookmark = function(idx) {
     const path = state.viewer.activeFile.path;
     const b = state.metadata.bookmarks[path][idx];
@@ -1019,8 +1023,8 @@ window.jumpToBookmark = function(idx) {
     } else {
         document.getElementById('viewer-canvas-container').scrollTop = b.posData.scroll;
     }
-    const rCount = b.rowCount !== undefined ? b.rowCount : b.stitchCount;
-    if (rCount !== undefined && rCount !== null) {
+    const rCount = bookmarkRow(b);
+    if (rCount !== null) {
         state.rowCounter.count = rCount;
         updateRowDisplay();
         saveRowState();
@@ -1064,8 +1068,8 @@ function renderBookmarks() {
     
     const bmarks = state.metadata.bookmarks[file.path] || [];
     bmarks.forEach((b, idx) => {
-        const rCount = b.rowCount !== undefined ? b.rowCount : b.stitchCount;
-        const isRow = rCount !== undefined && rCount !== null;
+        const rCount = bookmarkRow(b);
+        const isRow = rCount !== null;
         const item = document.createElement('div');
         item.className = `bookmark-item ${isRow ? 'row-bookmark' : ''}`;
         
@@ -1190,8 +1194,8 @@ function renderSidebarBookmarks() {
         groupDiv.appendChild(titleDiv);
         
         items.forEach((b, idx) => {
-            const rCount = b.rowCount !== undefined ? b.rowCount : b.stitchCount;
-            const isRow = rCount !== undefined && rCount !== null;
+            const rCount = bookmarkRow(b);
+            const isRow = rCount !== null;
             const itemDiv = document.createElement('div');
             itemDiv.className = `sidebar-bookmark-item ${isRow ? 'row-bookmark' : ''}`;
             
@@ -1402,6 +1406,21 @@ async function reconnectFolder() {
 document.addEventListener('DOMContentLoaded', async () => {
     const data = await loadStorage();
     
+    // About: shown at every start until "Don't show again", and from the sidebar
+    const aboutDialog = document.getElementById('about-dialog');
+    const showAbout = () => {
+        document.getElementById('btn-hide-about').classList.toggle('hidden', !!state.settings.aboutHidden);
+        aboutDialog.showModal();
+    };
+    document.getElementById('btn-about').addEventListener('click', showAbout);
+    document.getElementById('btn-close-about').addEventListener('click', () => aboutDialog.close());
+    document.getElementById('btn-hide-about').addEventListener('click', () => {
+        state.settings.aboutHidden = true;
+        saveSettings();
+        aboutDialog.close();
+    });
+    if (!state.settings.aboutHidden) showAbout();
+    
     // Theme
     if(data.theme) document.documentElement.setAttribute('data-theme', data.theme);
     
@@ -1437,28 +1456,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const elBtnChangeFolder = document.getElementById('btn-change-folder');
     if (elBtnChangeFolder) elBtnChangeFolder.addEventListener('click', selectFolder);
     
-    // Indexing Prompt Handlers
-    const elBtnPromptYes = document.getElementById('btn-prompt-yes');
-    if (elBtnPromptYes) elBtnPromptYes.addEventListener('click', () => {
-        state.settings.firstLoadCompleted = true;
-        saveSettings();
-        document.getElementById('indexing-prompt').classList.add('hidden');
-        processQueue();
-    });
-    
-    const elBtnPromptNo = document.getElementById('btn-prompt-no');
-    
-    if (elBtnPromptNo) elBtnPromptNo.addEventListener('click', () => {
-        state.settings.firstLoadCompleted = true;
-        saveSettings();
-        document.getElementById('indexing-prompt').classList.add('hidden');
-    });
-    
     // Indexing Banner Handlers
     const elBtnIndexingStop = document.getElementById('btn-indexing-stop');
     if (elBtnIndexingStop) elBtnIndexingStop.addEventListener('click', () => {
         indexingCancelled = true;
-        isProcessingThumbnails = false;
         document.getElementById('btn-indexing-stop').classList.add('hidden');
         document.getElementById('btn-indexing-resume').classList.remove('hidden');
         document.getElementById('btn-indexing-dismiss').classList.remove('hidden');
@@ -1468,10 +1469,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     if (elBtnIndexingResume) elBtnIndexingResume.addEventListener('click', () => {
         indexingCancelled = false;
-        isProcessingThumbnails = true;
         document.getElementById('btn-indexing-stop').classList.remove('hidden');
         document.getElementById('btn-indexing-resume').classList.add('hidden');
         document.getElementById('btn-indexing-dismiss').classList.add('hidden');
+        updateProgressUI();
         processQueue();
     });
     
@@ -1492,7 +1493,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     const elBtnScanNew = document.getElementById('btn-scan-new');
     if (elBtnScanNew) elBtnScanNew.addEventListener('click', () => {
-        scanDirectory();
+        // Firefox only sees new files when the folder is chosen again
+        if (FOLDER_IS_WRITABLE) scanDirectory(); else selectFolder();
     });
     
     document.querySelectorAll('.theme-select-control').forEach(el => {
@@ -1639,11 +1641,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Row counter scroll control (only when panel is open)
+    // Row counter scroll control: only over the number itself, so the pattern and lists scroll normally
     document.addEventListener('wheel', (e) => {
         if (!state.rowCounter.isOpen) return;
-        if (!e.target.closest('#row-counter-panel') &&
-            !e.target.closest('#viewer-panel')) return;
+        if (!e.target.closest('#row-count-value') || e.deltaY === 0) return;
         e.preventDefault();
         if (e.deltaY < 0) {
             incrementRow();
@@ -1660,6 +1661,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (confirm('Reset row count to 0?')) resetRow();
     });
     document.getElementById('btn-row-save')?.addEventListener('click', saveRowRound);
+    // Changing the number in the bookmark field moves the counter too
+    document.getElementById('row-input')?.addEventListener('input', (e) => {
+        if (!/^\d+$/.test(e.target.value)) return; // empty or unfinished
+        state.rowCounter.count = Number(e.target.value);
+        updateRowDisplay(true);
+        saveRowState();
+    });
+    document.getElementById('row-input')?.addEventListener('blur', () => updateRowDisplay());
     document.getElementById('row-input')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') saveRowRound();
     });
@@ -1759,7 +1768,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Data Sync
     const elBtnExportData = document.getElementById('btn-export-data');
     if (elBtnExportData) elBtnExportData.addEventListener('click', () => {
-        const dataStr = JSON.stringify(state.metadata, null, 2);
+        const dataStr = JSON.stringify(buildBackup(), null, 2);
         const blob = new Blob([dataStr], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1779,37 +1788,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     if (elImportDataInput) elImportDataInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
-        if(!file) return;
-        const reader = new FileReader();
-        const statusMsg = document.getElementById('import-status');
-        reader.onload = (ev) => {
-            try {
-                const imported = JSON.parse(ev.target.result);
-                state.metadata = imported;
-                saveMetadata();
-                renderApp();
-                if (statusMsg) {
-                    statusMsg.textContent = "Data imported successfully!";
-                    statusMsg.className = "status-message success";
-                } else {
-                    alert("Data imported successfully!");
-                }
-            } catch(err) {
-                if (statusMsg) {
-                    statusMsg.textContent = "Invalid JSON file.";
-                    statusMsg.className = "status-message error";
-                } else {
-                    alert("Invalid JSON file.");
-                }
-            }
-        };
-        reader.readAsText(file);
+        if (file) importBackupFile(file).finally(() => { e.target.value = ''; }); // so the same file can be chosen again
     });
     
     const elBtnClearData = document.getElementById('btn-clear-data');
     if (elBtnClearData) elBtnClearData.addEventListener('click', () => {
         if(confirm("Are you sure you want to delete all tags, ratings, and bookmarks? This cannot be undone.")) {
             state.metadata = { tags: {}, ratings: {}, bookmarks: {} };
+            lastPages = {};
+            chrome.storage.local.set({ lastPages });
             saveMetadata();
             renderApp();
         }
@@ -1818,6 +1805,195 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 let autoBackupTimeout = null;
+// Stays false until a scan has had the chance to restore an existing backup,
+// so that an empty new profile can never overwrite a good backup file.
+let backupReady = false;
+
+const BACKUP_APP = 'yarnvault';
+const BACKUP_FILE = 'yarnvault_backup.json';
+const BACKUP_SECTIONS = ['tags', 'ratings', 'bookmarks', 'rowCounts', 'rowRounds'];
+
+function isPlainObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function hasMetadata() {
+    return BACKUP_SECTIONS.some(key => Object.keys(state.metadata[key] || {}).length > 0);
+}
+
+/** Everything a backup contains. The sections stay at the top level so older backups still fit. */
+function buildBackup() {
+    const backup = { app: BACKUP_APP };
+    BACKUP_SECTIONS.forEach(key => { backup[key] = state.metadata[key] || {}; });
+    backup.tagLibrary = state.tagLibrary;
+    return backup;
+}
+
+/** Check a backup and return its contents. Throws, without changing anything, if it does not fit. */
+function readBackup(text) {
+    const fail = () => { throw new Error('This is not a Yarn Vault backup. Nothing was changed.'); };
+    let data;
+    try { data = JSON.parse(text); } catch (e) { fail(); }
+    if (!isPlainObject(data)) fail();
+    if (data.app !== undefined && data.app !== BACKUP_APP) fail();
+    // Backups from before stitches were renamed to rows
+    if (data.stitchCounts && !data.rowCounts) data.rowCounts = data.stitchCounts;
+    if (data.stitchRounds && !data.rowRounds) data.rowRounds = data.stitchRounds;
+    if (!BACKUP_SECTIONS.some(key => key in data)) fail();
+
+    const entryIsValid = {
+        tags: value => Array.isArray(value) && value.every(tag => typeof tag === 'string'),
+        bookmarks: value => Array.isArray(value) && value.every(isPlainObject),
+        ratings: value => Number.isFinite(Number(value)),
+        rowCounts: value => Number.isInteger(value) && value >= 0
+    };
+    const metadata = {};
+    BACKUP_SECTIONS.forEach(key => {
+        const section = data[key] === undefined ? {} : data[key];
+        if (!isPlainObject(section)) fail();
+        if (entryIsValid[key] && !Object.values(section).every(value => entryIsValid[key](value))) fail();
+        metadata[key] = section;
+    });
+
+    let tagLibrary = null; // older backups have none
+    if (data.tagLibrary !== undefined) {
+        if (!Array.isArray(data.tagLibrary) || !data.tagLibrary.every(tag => isPlainObject(tag) && typeof tag.label === 'string' && typeof tag.color === 'string')) fail();
+        tagLibrary = data.tagLibrary;
+    }
+    return { metadata, tagLibrary };
+}
+
+async function applyBackup(backup) {
+    state.metadata = backup.metadata;
+    if (backup.tagLibrary) {
+        state.tagLibrary = backup.tagLibrary;
+        await saveTagLibrary();
+    }
+    await saveMetadata();
+}
+
+async function writeLibraryFile(name, text, folder = state.directoryHandle) {
+    const fileHandle = await folder.getFileHandle(name, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(text);
+    await writable.close();
+}
+
+function backupTimestamp() {
+    const d = new Date();
+    const two = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+}
+
+/** Keep a dated copy of the current data in the library folder. Returns its name, or null if it could not be saved. */
+async function saveCopyBeforeImport() {
+    if (!state.directoryHandle) return null;
+    try {
+        if (await state.directoryHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') return null;
+        const name = `yarnvault_before_import_${backupTimestamp()}.json`;
+        await writeLibraryFile(name, JSON.stringify(buildBackup(), null, 2));
+        return name;
+    } catch (e) {
+        console.error("Failed to save a copy before importing:", e);
+        return null;
+    }
+}
+
+/** Bring back the data from the library's backup when this browser has none. */
+async function restoreFromLibraryBackup() {
+    let text;
+    try {
+        const fileHandle = await state.directoryHandle.getFileHandle(BACKUP_FILE, { create: false });
+        text = await (await fileHandle.getFile()).text();
+    } catch (e) {
+        return; // no backup yet
+    }
+    try {
+        await applyBackup(readBackup(text));
+        console.log("Automatically restored metadata from " + BACKUP_FILE);
+    } catch (e) {
+        // Keep the damaged file under another name before the next backup replaces it
+        console.warn("The backup could not be read:", e);
+        if (!FOLDER_IS_WRITABLE) return; // nothing will replace it
+        try {
+            await writeLibraryFile(`yarnvault_backup_unreadable_${backupTimestamp()}.json`, text);
+        } catch (err) {
+            console.error("Failed to keep the unreadable backup:", err);
+        }
+    }
+}
+
+// Each library folder keeps its own data in its own backup. True while another
+// folder is being opened and this browser still has the data of the last one.
+let enteringOtherLibrary = false;
+let lastLibraryIsSaved = false;
+
+/** Before another folder is opened, save the data of the open one into its backup. */
+async function leaveLibrary(nextFolder) {
+    if (!FOLDER_IS_WRITABLE) return; // nothing is written into folders, so nothing can be replaced
+    const folder = state.directoryHandle || await loadHandle();
+    if (!folder || await folder.isSameEntry(nextFolder)) return;
+    const wasReady = backupReady && folder === state.directoryHandle;
+    backupReady = false; // no automatic backup until the other folder's own backup has been read
+    enteringOtherLibrary = true;
+    lastLibraryIsSaved = false;
+    try {
+        if (!wasReady || await folder.queryPermission({ mode: 'readwrite' }) !== 'granted') return;
+        await writeLibraryFile(BACKUP_FILE, JSON.stringify(buildBackup(), null, 2), folder);
+        lastLibraryIsSaved = true;
+    } catch (e) {
+        console.warn("The last library could not be saved into its own folder:", e);
+    }
+}
+
+/** Use the backup of the folder that was just opened. Without one, the current data stays. */
+async function switchToLibraryBackup() {
+    try {
+        await state.directoryHandle.getFileHandle(BACKUP_FILE, { create: false });
+    } catch (e) {
+        return; // this folder has no data of its own yet
+    }
+    if (!lastLibraryIsSaved) {
+        await writeLibraryFile(`yarnvault_before_switch_${backupTimestamp()}.json`, JSON.stringify(buildBackup(), null, 2));
+    }
+    const tags = state.tagLibrary;
+    await restoreFromLibraryBackup();
+    // Tags made in the last library stay available
+    const missing = tags.filter(tag => !state.tagLibrary.some(t => t.label === tag.label));
+    if (missing.length) {
+        state.tagLibrary = [...state.tagLibrary, ...missing];
+        await saveTagLibrary();
+    }
+}
+
+async function importBackupFile(file) {
+    const statusMsg = document.getElementById('import-status');
+    const show = (message, type) => {
+        if (statusMsg) {
+            statusMsg.textContent = message;
+            statusMsg.className = 'status-message ' + type;
+        } else {
+            alert(message);
+        }
+    };
+    try {
+        const backup = readBackup(await file.text());
+        let copyName = null;
+        if (hasMetadata()) {
+            copyName = await saveCopyBeforeImport();
+            if (!copyName && !confirm("Importing replaces your current data, and a copy of it could not be saved first. Import anyway?")) {
+                show("Import cancelled. Nothing was changed.", "info");
+                return;
+            }
+        }
+        if (state.viewer.activeFile) closeViewer();
+        await applyBackup(backup);
+        renderApp();
+        show(copyName ? `Data imported. Your previous data is in ${copyName} in your ${FOLDER_IS_WRITABLE ? 'library folder' : 'downloads'}.` : "Data imported successfully.", "success");
+    } catch (err) {
+        show(err.message, "error");
+    }
+}
 
 function scheduleAutoBackup() {
     if (autoBackupTimeout) {
@@ -1827,22 +2003,13 @@ function scheduleAutoBackup() {
 }
 
 async function runAutoBackup() {
-    if (!state.directoryHandle) return;
+    if (!FOLDER_IS_WRITABLE || !state.directoryHandle || !backupReady) return;
+    const folder = state.directoryHandle;
     try {
-        const permission = await state.directoryHandle.queryPermission({ mode: 'readwrite' });
-        if (permission !== 'granted') return;
-
-        const backupData = {
-            tags: state.metadata.tags || {},
-            ratings: state.metadata.ratings || {},
-            bookmarks: state.metadata.bookmarks || {}
-        };
-
-        const fileHandle = await state.directoryHandle.getFileHandle('yarnvault_backup.json', { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(JSON.stringify(backupData, null, 2));
-        await writable.close();
-        console.log("Auto-backup saved to yarnvault_backup.json successfully!");
+        const permission = await folder.queryPermission({ mode: 'readwrite' });
+        if (permission !== 'granted' || folder !== state.directoryHandle || !backupReady) return;
+        await writeLibraryFile(BACKUP_FILE, JSON.stringify(buildBackup(), null, 2), folder);
+        console.log("Auto-backup saved to " + BACKUP_FILE);
     } catch (e) {
         console.error("Failed to save automatic backup:", e);
     }
@@ -1868,9 +2035,11 @@ function toggleRowCounter() {
     state.rowCounter.isOpen ? closeRowCounter() : openRowCounter();
 }
 
-function updateRowDisplay() {
+/** Show the row everywhere. The counter and the bookmark field are one number. */
+function updateRowDisplay(typing = false) {
     const el = document.getElementById('row-count-value');
     if (!el) return;
+    if (!typing) document.getElementById('row-input').value = state.rowCounter.count;
     el.textContent = state.rowCounter.count;
     el.classList.remove('bump');
     void el.offsetWidth; // force reflow
@@ -1929,16 +2098,14 @@ function saveRowRound() {
     const path = state.viewer.activeFile.path;
     const type = state.viewer.activeFile.type;
     
-    const roundInput = document.getElementById('row-input');
     const noteInput = document.getElementById('row-note-input');
     
-    const roundNum = parseInt(roundInput.value);
+    const count = state.rowCounter.count;
+    const roundNum = count || NaN; // row 0 is not a round yet
     const note = noteInput.value.trim();
     
     // Need at least a round number or a description
     if (isNaN(roundNum) && !note) return;
-    
-    const count = state.rowCounter.count;
     
     let posData = {};
     let posDesc = "";
@@ -1977,10 +2144,10 @@ function saveRowRound() {
         isRowBookmark: true
     };
     
-    // If round number is specified, replace any existing row bookmark with the same round number
+    // Saving the same round with the same description again replaces the older one
     if (!isNaN(roundNum)) {
         state.metadata.bookmarks[path] = state.metadata.bookmarks[path]
-            .filter(b => !((b.isRowBookmark || b.isStitchBookmark) && b.roundNum === roundNum));
+            .filter(b => !((b.isRowBookmark || b.isStitchBookmark) && b.roundNum === roundNum && b.label === label));
     }
     
     state.metadata.bookmarks[path].push(newBookmark);
@@ -2001,10 +2168,6 @@ function saveRowRound() {
     state.rowCounter.savedRounds = state.metadata.bookmarks[path].filter(b => b.isRowBookmark || b.isStitchBookmark);
     renderRowRounds();
     
-    // Automatically increment round number if set
-    if (!isNaN(roundNum)) {
-        roundInput.value = roundNum + 1;
-    }
     noteInput.value = '';
 }
 
@@ -2027,7 +2190,7 @@ function renderRowRounds() {
         item.className = 'row-round-item';
         
         const pageText = b.posData.page ? ` · page ${b.posData.page}` : '';
-        const rCount = b.rowCount !== undefined ? b.rowCount : b.stitchCount;
+        const rCount = bookmarkRow(b) || 0;
         item.innerHTML = `
             <div class="row-round-item-text">
                 <span class="row-round-label">${b.label}</span>
@@ -2039,7 +2202,7 @@ function renderRowRounds() {
         // Click to restore — jump to page/scroll and restore count
         item.addEventListener('click', (e) => {
             if (e.target.closest('.row-round-delete')) return;
-            state.rowCounter.count = rCount;
+            if (bookmarkRow(b) !== null) state.rowCounter.count = bookmarkRow(b);
             updateRowDisplay();
             if (b.posData.page && state.viewer.activeFile?.type === 'pdf') {
                 state.viewer.pageNum = b.posData.page;
